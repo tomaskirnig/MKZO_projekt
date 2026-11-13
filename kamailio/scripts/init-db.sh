@@ -2,8 +2,6 @@
 set -e
 
 echo "=== Inicializace databáze Kamailio ==="
-echo "Spouštím kamdbctl uvnitř kontejneru kamailio_sip..."
-
-docker compose exec kamailio kamdbctl create
+docker compose up -d --build --wait mariadb
 
 echo "=== Databáze byla úspěšně vytvořena! ==="

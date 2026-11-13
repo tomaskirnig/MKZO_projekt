@@ -106,21 +106,17 @@ Webový klient, který simuluje fyzický telefonní přístroj:
 Pokud chceš projekt vyzkoušet lokálně:
 
 ### Krok 1: Spusť backend (Kamailio a MariaDB)
-V kořenu projektu:
+Nejprve připrav `.env` a lokální certifikát podle [README](README.md#-rychlý-start-pro-vývoj). Pak v kořenu projektu spusť:
 ```bash
-docker compose up -d
+docker compose up -d --build --wait
 ```
-*(Pokud Docker hlásí oprávnění k docker.sock, použij `sudo docker compose up -d`)*
+*(Pokud Docker hlásí oprávnění k docker.sock, spusť příkaz přes `sudo`.)*
 
-### Krok 2: Vytvoř databázi a testovací uživatele
-Počkej cca 5 sekund, než MariaDB nastartuje, a spusť:
+### Krok 2: Vytvoř testovací uživatele
+MariaDB vytvoří tabulky při inicializaci nového datového svazku. Po spuštění přidej testovací účty s vlastními hesly:
 ```bash
-# Vytvoření tabulek
-./kamailio/scripts/init-db.sh
-
-# Vytvoření testovacích účtů
-./kamailio/scripts/add-user.sh alice@localhost heslo123
-./kamailio/scripts/add-user.sh bob@localhost heslo456
+bash ./kamailio/scripts/add-user.sh alice@localhost 'VLASTNI_HESLO_ALICE'
+bash ./kamailio/scripts/add-user.sh bob@localhost 'VLASTNI_HESLO_BOB'
 ```
 
 ### Krok 3: Spusť frontend

@@ -1,0 +1,9 @@
+SIP_DOMAIN="${SIP_DOMAIN:-localhost}"
+DBENGINE=MYSQL
+DBHOST=mariadb
+DBNAME="$MYSQL_DATABASE"
+DBRWUSER="$MYSQL_USER"
+DBRWPW="$MYSQL_PASSWORD"
+# kamctl uses separate settings for its read queries (e.g. checking for duplicates).
+DBROUSER="$DBRWUSER"
+DBROPW="$DBRWPW"

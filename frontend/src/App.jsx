@@ -7,12 +7,14 @@ export default function App() {
   const [domain, setDomain] = useState(import.meta.env.VITE_SIP_DOMAIN || 'localhost');
   const [wsServer, setWsServer] = useState(import.meta.env.VITE_SIP_WS_SERVER || 'wss://localhost:4443');
   const [username, setUsername] = useState('alice');
-  const [password, setPassword] = useState('heslo123');
+  const [password, setPassword] = useState('');
   const [targetUser, setTargetUser] = useState('bob');
 
   const [registered, setRegistered] = useState(false);
   const [uaStatus, setUaStatus] = useState('Odpojeno');
   const [callStatus, setCallStatus] = useState('IDLE');
+  const [incomingCaller, setIncomingCaller] = useState(null);
+  const [callActive, setCallActive] = useState(false);
   const [logs, setLogs] = useState([]);
 
   const uaRef = useRef(null);
@@ -80,29 +82,20 @@ export default function App() {
 
       ua.on('newRTCSession', (data) => {
         const session = data.session;
+        if (session.direction === 'incoming' && sessionRef.current) {
+          session.terminate({ status_code: 486, reason_phrase: 'Busy Here' });
+          return;
+        }
+
         sessionRef.current = session;
+        setCallActive(true);
+        setupSessionListeners(session);
 
         if (session.direction === 'incoming') {
-          addLog(`Příchozí hovor od: ${session.remote_identity.uri.toString()}`);
+          const caller = session.remote_identity.uri.toString();
+          addLog(`Příchozí hovor od: ${caller}`);
+          setIncomingCaller(caller);
           setCallStatus('Příchozí hovor...');
-
-          // Automatické nebo manuální zvednutí
-          const accept = window.confirm(`Příchozí hovor od ${session.remote_identity.display_name || session.remote_identity.uri.user}. Přijmout?`);
-          if (accept) {
-            setupSessionListeners(session);
-            session.answer({
-              mediaConstraints: { audio: true, video: false },
-              pcConfig: {
-                iceServers: [{ urls: ['stun:stun.l.google.com:19302'] }],
-              },
-            });
-            setCallStatus('Probíhá hovor');
-          } else {
-            session.terminate();
-            setCallStatus('Odmítnuto');
-          }
-        } else {
-          setupSessionListeners(session);
         }
       });
 
@@ -115,8 +108,7 @@ export default function App() {
   };
 
   const setupSessionListeners = (session) => {
-    session.on('peerconnection', (data) => {
-      const pc = data.peerconnection;
+    const attachRemoteAudio = (pc) => {
       pc.ontrack = (event) => {
         addLog('Přiřazuji vzdálený audio stream...');
         if (remoteAudioRef.current && event.streams[0]) {
@@ -124,14 +116,25 @@ export default function App() {
           remoteAudioRef.current.play().catch((e) => addLog(`Audio autoplay error: ${e.message}`));
         }
       };
-    });
+    };
+
+    // JsSIP creates the outgoing connection before emitting newRTCSession.
+    // For an incoming call, it creates the connection when we answer.
+    if (session.connection) {
+      attachRemoteAudio(session.connection);
+    } else {
+      session.once('peerconnection', ({ peerconnection }) => {
+        attachRemoteAudio(peerconnection);
+      });
+    }
 
     session.on('connecting', () => {
-      setCallStatus('Vytáčení...');
+      setCallStatus(session.direction === 'incoming' ? 'Připojování hovoru...' : 'Vytáčení...');
       addLog('Navazování spojení (ICE negotiation)...');
     });
 
     session.on('progress', () => {
+      if (session.direction === 'incoming') return;
       setCallStatus('Vyzvánění...');
       addLog('Vzdálená strana vyzvání...');
     });
@@ -142,16 +145,55 @@ export default function App() {
     });
 
     session.on('ended', () => {
+      if (sessionRef.current !== session) return;
+      clearCall();
       setCallStatus('Hovor ukončen');
       addLog('Hovor ukončen.');
-      sessionRef.current = null;
     });
 
     session.on('failed', (data) => {
+      if (sessionRef.current !== session) return;
+      clearCall();
       setCallStatus(`Hovor selhal: ${data.cause}`);
       addLog(`Hovor selhal: ${data.cause}`);
-      sessionRef.current = null;
     });
+  };
+
+  const clearCall = () => {
+    sessionRef.current = null;
+    setIncomingCaller(null);
+    setCallActive(false);
+    if (remoteAudioRef.current) remoteAudioRef.current.srcObject = null;
+  };
+
+  const handleAnswer = () => {
+    const session = sessionRef.current;
+    if (!incomingCaller || !session || session.isEnded()) return;
+
+    setIncomingCaller(null);
+    setCallStatus('Připojování hovoru...');
+    try {
+      session.answer({
+        mediaConstraints: { audio: true, video: false },
+        pcConfig: {
+          iceServers: [{ urls: ['stun:stun.l.google.com:19302'] }],
+        },
+      });
+    } catch (err) {
+      if (!session.isEnded()) session.terminate();
+      clearCall();
+      setCallStatus('Hovor se nepodařilo přijmout');
+      addLog(`Přijetí hovoru selhalo: ${err.message}`);
+    }
+  };
+
+  const handleReject = () => {
+    const session = sessionRef.current;
+    if (!incomingCaller || !session || session.isEnded()) return;
+    clearCall();
+    session.terminate({ status_code: 486, reason_phrase: 'Busy Here' });
+    setCallStatus('Odmítnuto');
+    addLog('Příchozí hovor odmítnut.');
   };
 
   const handleCall = () => {
@@ -159,17 +201,13 @@ export default function App() {
       alert('Nejprve se prosím zaregistrujte do SIP serveru.');
       return;
     }
+    if (sessionRef.current) return;
 
     const targetUri = targetUser.includes('@') ? `sip:${targetUser}` : `sip:${targetUser}@${domain}`;
     addLog(`Volám na ${targetUri}...`);
     setCallStatus('Vytáčím...');
 
-    const eventHandlers = {
-      // additional handlers if needed
-    };
-
     const options = {
-      eventHandlers,
       mediaConstraints: { audio: true, video: false },
       pcConfig: {
         iceServers: [{ urls: ['stun:stun.l.google.com:19302'] }],
@@ -177,9 +215,7 @@ export default function App() {
     };
 
     try {
-      const session = uaRef.current.call(targetUri, options);
-      sessionRef.current = session;
-      setupSessionListeners(session);
+      uaRef.current.call(targetUri, options);
     } catch (err) {
       addLog(`Volání selhalo: ${err.message}`);
       setCallStatus('Chyba volání');
@@ -190,7 +226,7 @@ export default function App() {
     if (sessionRef.current) {
       addLog('Pokládám hovor...');
       sessionRef.current.terminate();
-      sessionRef.current = null;
+      clearCall();
       setCallStatus('Ukončeno');
     }
   };
@@ -199,6 +235,7 @@ export default function App() {
     if (uaRef.current) {
       uaRef.current.stop();
       uaRef.current = null;
+      clearCall();
       setRegistered(false);
       setUaStatus('Odpojeno');
       addLog('Uživatel odpojen ze serveru.');
@@ -281,6 +318,19 @@ export default function App() {
       <section className="section">
         <h2>2. Hovory</h2>
         <div className="call-box">
+          {incomingCaller && (
+            <div className="incoming-call">
+              <strong role="status">Příchozí hovor od {incomingCaller}</strong>
+              <div className="call-actions">
+                <button type="button" className="btn btn-success" onClick={handleAnswer}>
+                  <Phone size={18} /> Přijmout
+                </button>
+                <button type="button" className="btn btn-danger" onClick={handleReject}>
+                  <PhoneOff size={18} /> Odmítnout
+                </button>
+              </div>
+            </div>
+          )}
           <label>
             Volat na (uživatel nebo SIP URI):
             <input
@@ -295,14 +345,14 @@ export default function App() {
             <button
               className="btn btn-success"
               onClick={handleCall}
-              disabled={!registered || callStatus === 'Probíhá hovor' || callStatus === 'Hovor spojen'}
+              disabled={!registered || callActive}
             >
               <Phone size={18} /> Call
             </button>
             <button
               className="btn btn-danger"
               onClick={handleHangup}
-              disabled={!sessionRef.current}
+              disabled={!callActive || Boolean(incomingCaller)}
             >
               <PhoneOff size={18} /> Hangup
             </button>

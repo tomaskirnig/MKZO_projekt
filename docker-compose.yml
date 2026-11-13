@@ -1,43 +1,52 @@
 services:
   mariadb:
-    image: mariadb:10.11
+    build:
+      context: ./kamailio
+      target: database
     container_name: kamailio_mariadb
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-kamailioroot}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-kamailio}
       MYSQL_USER: ${MYSQL_USER:-kamailio}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-kamailiopw}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
     volumes:
       - mariadb_data:/var/lib/mysql
     networks:
       - kamailio_net
     healthcheck:
-      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      # Explicit TCP avoids reporting healthy while the first-run SQL is loading
+      # into the temporary, socket-only server.
+      test:
+        - CMD-SHELL
+        - >-
+          healthcheck.sh --connect --innodb_initialized &&
+          MYSQL_PWD="$$MYSQL_PASSWORD" mariadb --protocol=tcp --host=127.0.0.1
+          --user="$$MYSQL_USER" --database="$$MYSQL_DATABASE"
+          --execute="SELECT 1 FROM subscriber LIMIT 1; SELECT 1 FROM location LIMIT 1; SELECT 1 FROM version LIMIT 1;"
+          >/dev/null
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 30s
 
   kamailio:
     build:
       context: ./kamailio
-      dockerfile: Dockerfile
+      target: sip
     container_name: kamailio_sip
     restart: unless-stopped
     depends_on:
       mariadb:
         condition: service_healthy
     environment:
-      - DB_URL=mysql://kamailio:${MYSQL_PASSWORD:-kamailiopw}@mariadb/kamailio
-      - SIP_DOMAIN=${SIP_DOMAIN:-localhost}
+      DB_URL: mysql://${MYSQL_USER:-kamailio}:${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}@mariadb/${MYSQL_DATABASE:-kamailio}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-kamailio}
+      MYSQL_USER: ${MYSQL_USER:-kamailio}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      SIP_DOMAIN: ${SIP_DOMAIN:-localhost}
     ports:
-      # Standard SIP
-      - "5060:5060/udp"
-      - "5060:5060/tcp"
-      # WebSockets WSS (Phase 1 & 2: Port 4443)
-      - "4443:4443/tcp"
-      # Plain WS (optional for local non-SSL dev)
-      - "8080:8080/tcp"
+      - "${WSS_BIND_IP:-127.0.0.1}:4443:4443/tcp"
     volumes:
       - ./kamailio/kamailio.cfg:/etc/kamailio/kamailio.cfg:ro
       - ./kamailio/tls.cfg:/etc/kamailio/tls.cfg:ro

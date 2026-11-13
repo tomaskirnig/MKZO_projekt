@@ -15,7 +15,7 @@
 │   ├── kamailio.cfg            # Konfigurace směrování, autentizace a WebSocket handshake
 │   ├── tls.cfg                 # Konfigurace TLS/SSL certifikátů pro port 4443
 │   └── scripts/
-│       ├── init-db.sh          # Inicializace tabulek v databázi (kamdbctl create)
+│       ├── init-db.sh          # Samostatné spuštění a kontrola databáze
 │       └── add-user.sh         # Přidání testovacích SIP účtů (kamctl add)
 ├── certs/                      # Složka pro certifikáty (privkey.pem, fullchain.pem)
 │   └── generate-self-signed.sh # Generátor self-signed certifikátu pro lokální vývoj
@@ -34,35 +34,34 @@
 ## 🚀 Rychlý start pro vývoj
 
 ### 1. Příprava konfigurace
-Zkopírujte šablonu proměnných:
+Při prvním spuštění vytvořte lokální `.env` s vlastními náhodnými hesly:
 ```bash
-cp .env.example .env
+(umask 077; sed \
+  -e "s/^MYSQL_ROOT_PASSWORD=$/MYSQL_ROOT_PASSWORD=$(openssl rand -hex 24)/" \
+  -e "s/^MYSQL_PASSWORD=$/MYSQL_PASSWORD=$(openssl rand -hex 24)/" \
+  .env.example > .env)
 ```
-V `.env` můžete nastavit vlastní hesla nebo doménu. Pro lokální testování je výchozí nastavení připraveno.
+Existující `.env` nepřepisujte; změna hesla v něm sama o sobě nezmění heslo v existující databázi.
 
 ### 2. Certifikáty pro TLS / WSS
-Pro lokální testování byly vygenerovány self-signed certifikáty v `certs/`. Kdykoliv je můžete přegenerovat:
+Pro první test vygenerujte lokální certifikát:
 ```bash
 ./certs/generate-self-signed.sh localhost
 ```
-*(Na produkčním serveru Oracle Cloud se sem namapuje složka Let's Encrypt `/etc/letsencrypt/live/<domena>` dle Fáze 1).*
-
 ### 3. Spuštění Backend infrastruktury
-Spusťte MariaDB a Kamailio:
+Spusťte MariaDB a Kamailio (použijte `sudo`, pokud váš uživatel nemá přístup k Dockeru):
 ```bash
-docker compose up -d
+docker compose up -d --build --wait
+docker compose ps
 ```
 
-### 4. Inicializace databáze a testovací uživatelé
-Po prvním spuštění MariaDB inicializujte databázové schéma Kamailia:
-```bash
-./kamailio/scripts/init-db.sh
-```
+MariaDB při prvním startu s prázdným svazkem vytvoří tabulky ze stejného balíčku Kamailia, který se používá v SIP kontejneru. Kamailio počká, až jsou tabulky dostupné přes síť. Starší svazky bez tabulek vyžadují samostatnou migraci.
 
-Vytvořte testovací účty:
+### 4. Testovací uživatelé
+Vytvořte účty s vlastními hesly:
 ```bash
-./kamailio/scripts/add-user.sh alice@localhost heslo123
-./kamailio/scripts/add-user.sh bob@localhost heslo456
+bash ./kamailio/scripts/add-user.sh alice@localhost 'VLASTNI_HESLO_ALICE'
+bash ./kamailio/scripts/add-user.sh bob@localhost 'VLASTNI_HESLO_BOB'
 ```
 
 ### 5. Spuštění Frontendu
@@ -81,10 +80,10 @@ Otevřete `http://localhost:3000` v prohlížeči.
 Podrobný postup podle fází projektu naleznete v [roadmapa_projektu.md](roadmapa_projektu.md):
 
 1. **Oracle Cloud (Fáze 1):**
-   - Vytvořte Ubuntu instanci a otevřete porty `22`, `80`, `443`, `4443` a `5060`.
+   - Pro první start stačí SSH; WSS je ve výchozím stavu dostupné jen z VM.
    - Nasměrujte bezplatnou doménu (např. z DuckDNS.org) na IP serveru.
    - Spusťte `sudo certbot certonly --standalone -d tvoje-domena.duckdns.org`.
-   - V `.env` nastavte `SSL_CERTS_DIR=/etc/letsencrypt/live/tvoje-domena.duckdns.org`.
+   - Pro veřejné WSS povolte `4443/tcp` (pro HTTP ověření certifikátu také `80/tcp`) a nastavte `SIP_DOMAIN` a `WSS_BIND_IP=0.0.0.0`. Do adresáře `SSL_CERTS_DIR` nasaďte skutečné soubory `fullchain.pem` a `privkey.pem`, např. pomocí deploy hooku Certbotu, který je po obnově zkopíruje a restartuje Kamailio. Samotné odkazy z adresáře `live/` uvnitř kontejneru nestačí.
 
 2. **Vercel (Fáze 3):**
    - Propojte GitHub repozitář s [Vercel](https://vercel.com).

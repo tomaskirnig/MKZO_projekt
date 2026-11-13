@@ -1,0 +1,2 @@
+*.sh text eol=lf
+kamailio/kamctlrc text eol=lf

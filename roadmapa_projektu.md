@@ -7,10 +7,10 @@
 
 | Fáze | Popis | Stav vývoje v kódu | Stav nasazení / testů |
 | :--- | :--- | :---: | :---: |
-| **Fáze 1** | Infrastruktura a certifikáty (Cloud / Lokál) | 🟡 Připraveno (skripty / šablony) | ⬜ Čeká na spuštění |
-| **Fáze 2** | Backend (Kamailio, MariaDB, WSS v Dockeru) | 🟢 **100 % hotovo v repozitáři** | ⬜ Čeká na spuštění na serveru |
-| **Fáze 3** | Frontend (WebRTC webový klient JsSIP + React) | 🟢 **100 % hotovo v repozitáři** | ⬜ Čeká na propojení s Vercel |
-| **Fáze 4** | Integrace a E2E testing hovorů | 🟡 Připraveno k testování | ⬜ Čeká na provedení |
+| **Fáze 1** | Infrastruktura a certifikáty (Cloud / Lokál) | 🟡 Zbývá automaticky nasazovat obnovený certifikát do Kamailia | 🟢 Oracle VM, DNS a veřejné TLS ověřeny |
+| **Fáze 2** | Backend (Kamailio, MariaDB, WSS v Dockeru) | 🟢 Ověřený start s čistou databází a založení SIP účtů | 🟢 Alice a Bob se registrují přes veřejné WSS |
+| **Fáze 3** | Frontend (WebRTC webový klient JsSIP + React) | 🟢 Lokální klient ověřen s veřejným backendem | ⬜ Čeká na nasazení na Vercel |
+| **Fáze 4** | Integrace a E2E testing hovorů | 🟡 Hovor přes veřejné WSS ověřen z lokálního frontendu | ⬜ Zbývá test ze dvou nezávislých sítí |
 | **Fáze 5** | Dokumentace a podklady k odevzdání | 🟢 Podklady a šablony hotové | ⬜ Čeká na doplnění výsledků |
 
 ---
@@ -23,7 +23,7 @@ Cílem je zajistit běhové prostředí pro backend a platný SSL certifikát, b
 * [x] **Generátor lokálních certifikátů:** Připraven skript [`certs/generate-self-signed.sh`](certs/generate-self-signed.sh) pro běh na `localhost`.
 
 ### Produkce na Cloud Serveru:
-* [ ] **1. Server (Oracle Cloud Always Free):**
+* [x] **1. Server (Oracle Cloud Always Free):**
   * Založ Always Free instanci (Ubuntu). AMD Micro instance je obvykle ihned dostupná, u ARM Ampere bývá občas plná kapacita regionu.
   * V Oracle Cloud Security Lists povol příchozí porty:
     * `22/tcp` (SSH)
@@ -36,23 +36,23 @@ Cílem je zajistit běhové prostředí pro backend a platný SSL certifikát, b
     > sudo iptables -I INPUT -p tcp --dport 80 -j ACCEPT
     > sudo netfilter-persistent save
     > ```
-* [ ] **2. Doména:**
+* [x] **2. Doména:**
   * Zaregistruj free subdoménu (např. na [DuckDNS.org](https://www.duckdns.org)) a nasměruj ji na veřejnou IP adresu Oracle serveru.
-* [ ] **3. SSL/TLS Certifikát (Let's Encrypt):**
+* [x] **3. SSL/TLS Certifikát (Let's Encrypt):**
   * Nainstaluj certbot a vygeneruj platný certifikát:
     ```bash
     sudo apt update && sudo apt install -y certbot
     sudo certbot certonly --standalone -d tvoje-domena.duckdns.org
     ```
   * Certifikáty se uloží do `/etc/letsencrypt/live/tvoje-domena.duckdns.org/`.
-* [ ] **4. Docker & Docker Compose na serveru:**
+* [x] **4. Docker & Docker Compose na serveru:**
   * Nainstaluj Docker engine a plugin Docker Compose na server podle oficiálního návodu.
 
 ---
 
 ## Fáze 2: Konfigurace Backend (Kamailio v Dockeru) (Odhad: 2-4 dny)
 
-V repozitáři je celá tato fáze již kompletně nakódována a připravena ke spuštění.
+Backend je připravený k prvnímu ověření na VM. Pro aktuální příkazy použijte [README](README.md#-rychlý-start-pro-vývoj).
 
 * [x] **1. Konfigurace Kamailio pro WebSockets & TLS:**
   * Připraven [`kamailio/kamailio.cfg`](kamailio/kamailio.cfg) s aktivními direktivami:
@@ -70,15 +70,16 @@ V repozitáři je celá tato fáze již kompletně nakódována a připravena ke
   * Připraven [`docker-compose.yml`](docker-compose.yml) propojující službu `mariadb` (v10.11 s volume) a `kamailio`.
   * Konfigurace mapování certifikátů přes proměnnou `SSL_CERTS_DIR` v [`.env.example`](.env.example):
     * Pro lokál: `./certs`
-    * Pro produkci na serveru: `/etc/letsencrypt/live/tvoje-domena.duckdns.org`
+    * Pro produkci na serveru: adresář s kopiemi skutečných souborů `fullchain.pem` a `privkey.pem`, aktualizovaný při obnově certifikátu.
 * [x] **3. Správa databáze a uživatelů:**
-  * Vytvořen pomocný skript [`kamailio/scripts/init-db.sh`](kamailio/scripts/init-db.sh) pro vytvoření schématu tabulek pomocí `kamdbctl create`.
+  * MariaDB inicializuje schéma z balíčku Kamailia při prvním startu s prázdným svazkem. [`kamailio/scripts/init-db.sh`](kamailio/scripts/init-db.sh) spustí a ověří samostatnou databázi.
   * Vytvořen pomocný skript [`kamailio/scripts/add-user.sh`](kamailio/scripts/add-user.sh) pro přidávání SIP účtů (např. Alice a Boba) pomocí `kamctl add`.
 
 ### Co zbývá provést (Nasazení):
 * [ ] Naklonovat repozitář na server, zkopírovat `.env.example` do `.env` a nastavit doménu a cestu k certifikátům.
-* [ ] Spustit `docker compose up -d`.
-* [ ] Spustit `./kamailio/scripts/init-db.sh` a vytvořit uživatele přes `./kamailio/scripts/add-user.sh`.
+* [x] Připravit certifikát, spustit `docker compose up -d --build --wait` a ověřit oba kontejnery.
+* [x] Vytvořit uživatele přes `./kamailio/scripts/add-user.sh` a ověřit WSS registraci.
+* [ ] Přidat a otestovat deploy hook pro obnovený certifikát.
 
 ---
 
