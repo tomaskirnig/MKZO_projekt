@@ -9,6 +9,9 @@ export default function App() {
   const [username, setUsername] = useState('alice');
   const [password, setPassword] = useState('');
   const [targetUser, setTargetUser] = useState('bob');
+  const [turnUrl, setTurnUrl] = useState(import.meta.env.VITE_TURN_URL || '');
+  const [turnUsername, setTurnUsername] = useState('');
+  const [turnPassword, setTurnPassword] = useState('');
 
   const [registered, setRegistered] = useState(false);
   const [uaStatus, setUaStatus] = useState('Odpojeno');
@@ -166,18 +169,36 @@ export default function App() {
     if (remoteAudioRef.current) remoteAudioRef.current.srcObject = null;
   };
 
+  const getPeerConfig = () => {
+    const iceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
+    const url = turnUrl.trim();
+    const user = turnUsername.trim();
+    if (user || turnPassword) {
+      if (!/^turns?:[^\s]+$/i.test(url) || !user || !turnPassword) {
+        throw new Error('Pro TURN zadej platnou TURN adresu, uživatele i heslo.');
+      }
+      iceServers.push({ urls: url, username: user, credential: turnPassword });
+    }
+    return { iceServers };
+  };
+
   const handleAnswer = () => {
     const session = sessionRef.current;
     if (!incomingCaller || !session || session.isEnded()) return;
 
+    let pcConfig;
+    try {
+      pcConfig = getPeerConfig();
+    } catch (err) {
+      addLog(err.message);
+      return;
+    }
     setIncomingCaller(null);
     setCallStatus('Připojování hovoru...');
     try {
       session.answer({
         mediaConstraints: { audio: true, video: false },
-        pcConfig: {
-          iceServers: [{ urls: ['stun:stun.l.google.com:19302'] }],
-        },
+        pcConfig,
       });
     } catch (err) {
       if (!session.isEnded()) session.terminate();
@@ -207,15 +228,11 @@ export default function App() {
     addLog(`Volám na ${targetUri}...`);
     setCallStatus('Vytáčím...');
 
-    const options = {
-      mediaConstraints: { audio: true, video: false },
-      pcConfig: {
-        iceServers: [{ urls: ['stun:stun.l.google.com:19302'] }],
-      },
-    };
-
     try {
-      uaRef.current.call(targetUri, options);
+      uaRef.current.call(targetUri, {
+        mediaConstraints: { audio: true, video: false },
+        pcConfig: getPeerConfig(),
+      });
     } catch (err) {
       addLog(`Volání selhalo: ${err.message}`);
       setCallStatus('Chyba volání');
@@ -317,6 +334,25 @@ export default function App() {
       {/* Ovládání hovoru */}
       <section className="section">
         <h2>2. Hovory</h2>
+        <details className="call-box">
+          <summary>TURN pro zvuk mezi různými sítěmi</summary>
+          <div className="grid">
+            <label>
+              TURN adresa:
+              <input value={turnUrl} onChange={(e) => setTurnUrl(e.target.value)}
+                placeholder="turn:mkzo-kamailio.duckdns.org:3478?transport=udp" />
+            </label>
+            <label>
+              TURN uživatel:
+              <input value={turnUsername} onChange={(e) => setTurnUsername(e.target.value)} />
+            </label>
+            <label>
+              TURN heslo:
+              <input type="password" autoComplete="off" value={turnPassword}
+                onChange={(e) => setTurnPassword(e.target.value)} />
+            </label>
+          </div>
+        </details>
         <div className="call-box">
           {incomingCaller && (
             <div className="incoming-call">

@@ -37,3 +37,6 @@ Výsledné statické soubory budou ve složce `dist/`.
    - **Output Directory:** `dist`
 4. Přidejte environment proměnné (`VITE_SIP_WS_SERVER`, `VITE_SIP_DOMAIN`).
 5. Klikněte na **Deploy** (získáte HTTPS hosting zdarma pro přístup k mikrofonu).
+
+Při selhání přímého spojení zvuku nastavte [TURN na Oracle VM](../docs/TURN_ORACLE.md).
+Do `VITE_TURN_URL` lze dát veřejnou adresu TURN, přihlašovací údaje patří do formuláře.

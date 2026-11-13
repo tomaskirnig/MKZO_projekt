@@ -9,8 +9,8 @@
 | :--- | :--- | :---: | :---: |
 | **Fáze 1** | Infrastruktura a certifikáty (Cloud / Lokál) | 🟡 Zbývá automaticky nasazovat obnovený certifikát do Kamailia | 🟢 Oracle VM, DNS a veřejné TLS ověřeny |
 | **Fáze 2** | Backend (Kamailio, MariaDB, WSS v Dockeru) | 🟢 Ověřený start s čistou databází a založení SIP účtů | 🟢 Alice a Bob se registrují přes veřejné WSS |
-| **Fáze 3** | Frontend (WebRTC webový klient JsSIP + React) | 🟢 Lokální klient ověřen s veřejným backendem | ⬜ Čeká na nasazení na Vercel |
-| **Fáze 4** | Integrace a E2E testing hovorů | 🟡 Hovor přes veřejné WSS ověřen z lokálního frontendu | ⬜ Zbývá test ze dvou nezávislých sítí |
+| **Fáze 3** | Frontend (WebRTC webový klient JsSIP + React) | 🟡 Připravená konfigurace TURN pro volání i příjem | 🟢 Vercel běží; zbývá nasadit verzi s TURN |
+| **Fáze 4** | Integrace a E2E testing hovorů | 🟡 SIP funguje; přímé ICE spojení na Vercelu selhalo | ⬜ Nasadit TURN a ověřit obousměrný zvuk mezi dvěma sítěmi |
 | **Fáze 5** | Dokumentace a podklady k odevzdání | 🟢 Podklady a šablony hotové | ⬜ Čeká na doplnění výsledků |
 
 ---
