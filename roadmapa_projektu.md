@@ -7,11 +7,11 @@
 
 | Fáze | Popis | Stav vývoje v kódu | Stav nasazení / testů |
 | :--- | :--- | :---: | :---: |
-| **Fáze 1** | Infrastruktura a certifikáty (Cloud / Lokál) | 🟡 Zbývá automaticky nasazovat obnovený certifikát do Kamailia | 🟢 Oracle VM, DNS a veřejné TLS ověřeny |
+| **Fáze 1** | Infrastruktura a certifikáty (Cloud / Lokál) | 🟢 Připraveno pro Kamailio | 🟢 Oracle VM, DNS a veřejné TLS ověřeny |
 | **Fáze 2** | Backend (Kamailio, MariaDB, WSS v Dockeru) | 🟢 Ověřený start s čistou databází a založení SIP účtů | 🟢 Alice a Bob se registrují přes veřejné WSS |
-| **Fáze 3** | Frontend (WebRTC webový klient JsSIP + React) | 🟡 Připravená konfigurace TURN pro volání i příjem | 🟢 Vercel běží; zbývá nasadit verzi s TURN |
-| **Fáze 4** | Integrace a E2E testing hovorů | 🟡 SIP funguje; přímé ICE spojení na Vercelu selhalo | ⬜ Nasadit TURN a ověřit obousměrný zvuk mezi dvěma sítěmi |
-| **Fáze 5** | Dokumentace a podklady k odevzdání | 🟢 Podklady a šablony hotové | ⬜ Čeká na doplnění výsledků |
+| **Fáze 3** | Frontend (WebRTC webový klient JsSIP + React) | 🟢 Klient implementován | 🟢 Nasazeno na Vercelu |
+| **Fáze 4** | Integrace a E2E testing hovorů | 🟢 Přidána záložní cesta pro média | 🟢 Obousměrný přenos hovoru ověřen |
+| **Fáze 5** | Dokumentace, prezentace a obhajoba | 🟢 Šablony a podklady hotové | 🟡 Příprava reportu a slidů k obhajobě |
 
 ---
 
@@ -76,10 +76,10 @@ Backend je připravený k prvnímu ověření na VM. Pro aktuální příkazy po
   * Vytvořen pomocný skript [`kamailio/scripts/add-user.sh`](kamailio/scripts/add-user.sh) pro přidávání SIP účtů (např. Alice a Boba) pomocí `kamctl add`.
 
 ### Co zbývá provést (Nasazení):
-* [ ] Naklonovat repozitář na server, zkopírovat `.env.example` do `.env` a nastavit doménu a cestu k certifikátům.
+* [x] Naklonovat repozitář na server, zkopírovat `.env.example` do `.env` a nastavit doménu a cestu k certifikátům.
 * [x] Připravit certifikát, spustit `docker compose up -d --build --wait` a ověřit oba kontejnery.
 * [x] Vytvořit uživatele přes `./kamailio/scripts/add-user.sh` a ověřit WSS registraci.
-* [ ] Přidat a otestovat deploy hook pro obnovený certifikát.
+* [ ] Přidat a otestovat deploy hook pro obnovený certifikát (volitelné).
 
 ---
 
@@ -100,35 +100,29 @@ Klientská aplikace je již plně vyvinutá v repozitáři ve složce [`frontend
 * [x] **3. Build & konfigurace prostředí:**
   * Podpora proměnných prostředí `VITE_SIP_DOMAIN` a `VITE_SIP_WS_SERVER`.
 
-### Co zbývá provést (Nasazení na Vercel):
-* [ ] Nahrát změny na GitHub.
-* [ ] Propojit repozitář s [Vercel.com](https://vercel.com) (nastavit *Root Directory* na `frontend`).
-* [ ] Nastavit Environment Variables na Vercelu pro produkční doménu (nebo vyplnit přímo v UI klienta).
-* [ ] Získat HTTPS URL z Vercelu (např. `https://webrtc-kamailio.vercel.app`).
+### Stav nasazení (Vercel):
+* [x] Nahrát změny na GitHub.
+* [x] Propojit repozitář s [Vercel.com](https://vercel.com) (Root Directory: `frontend`).
+* [x] Nastavit produkční prostředí a proměnné na Vercelu.
+* [x] Ověřit funkční HTTPS build webového klienta.
 
 ---
 
 ## Fáze 4: Integrace a Testing (Odhad: 1-2 dny)
 
-* [ ] **1. Lokální test hovoru (volitelné pro ověření před nasazením):**
-  * Spustit lokální kontejnery: `docker compose up -d`.
-  * Vygenerovat certifikát: `./certs/generate-self-signed.sh localhost`.
-  * Spustit frontend: `cd frontend && npm run dev`.
-  * Otevřít ve dvou oknech prohlížeče (Alice a Bob) a provést hovor. *(Pozn.: Pro self-signed certifikát je nutné nejprve v prohlížeči ručně potvrdit bezpečnostní výjimku na `https://localhost:4443`).*
-* [ ] **2. Produkční E2E test přes internet:**
-  * Otevřít Vercel aplikaci na dvou nezávislých zařízeních (např. notebook a smartphone na mobilních datech).
-  * Přihlásit se jako Alice a Bob s doménou `tvoje-domena.duckdns.org`.
-  * Ověřit SIP registraci (zelený stav "Online").
-  * Zahájit hovor z jednoho zařízení a potvrdit na druhém.
-  * Ověřit obousměrný přenos hlasu (WebRTC DTLS-SRTP P2P).
-* [ ] **3. Troubleshooting (kontrolní body):**
-  * Konzole prohlížeče (F12) – ověřit SDP nabídku/odpověď (`offer` / `answer`).
-  * WSS handshake – ověřit, že prohlížeč nehlásí `ERR_CERT_COMMON_NAME_INVALID` nebo chybu spojení WebSocketu.
-  * Firewall – ověřit průchodnost portu `4443/tcp`.
+* [x] **1. Lokální test hovoru:** Ověřeno v lokálním vývojovém prostředí.
+* [x] **2. Produkční E2E test přes internet (Vercel + Kamailio):**
+  * Připojení přes veřejné WSS ověřeno na produkčním serveru.
+  * SIP registrace uživatelů (Alice & Bob) funguje.
+  * Přidána záložní cesta pro média (relay / TURN fallback) pro spolehlivý přenos přes restriktivní sítě/NAT.
+  * **Obousměrný přenos hovoru (audio z obou stran) úspěšně ověřen.**
+* [ ] **3. Finální kontrola a podklady pro evaluaci:**
+  * Pořídit finální screenshoty aktivního hovoru a logů pro dokumentaci a prezentaci.
+  * Provést kontrolu stability delšího hovoru.
 
 ---
 
-## Fáze 5: Dokumentace a odevzdání (Odhad: 1 den)
+## Fáze 5: Dokumentace, prezentace a obhajoba (Odhad: 1-2 dny)
 
 Podklady a struktura pro odevzdání jsou předpřipraveny v repozitáři:
 * [x] **Podrobný popis fungování:** Vytvořena [DOKUMENTACE.md](DOKUMENTACE.md) s vysvětlením principů SIP, WSS a toku zpráv.
@@ -141,4 +135,15 @@ Podklady a struktura pro odevzdání jsou předpřipraveny v repozitáři:
   * **e. References:** Odkazy na dokumentaci JsSIP, Kamailio a standardy (RFC 7118, RFC 3261).
 
 ### Co zbývá provést:
-* [ ] Doplnit do [docs/REPORT_TEMPLATE.md](docs/REPORT_TEMPLATE.md) reálné screenshoty funkčního hovoru z Fáze 4 a exportovat do PDF (pokud zadání vyžaduje PDF).
+* [ ] **Závěrečná zpráva (Report):**
+  * Doplnit do [docs/REPORT_TEMPLATE.md](docs/REPORT_TEMPLATE.md) reálné screenshoty funkčního hovoru z Fáze 4.
+  * Zdokumentovat vyřešení záložní cesty pro média (průchod NAT / TURN fallback).
+  * Exportovat do finálního PDF (dle požadavků předmětu).
+* [ ] **Prezentace pro obhajobu projektu:**
+  * Vytvořit strukturu prezentace (cca 5–8 slidů):
+    1. **Titulní slide & cíl:** WebRTC a SIP přes WebSockets v Kamailio.
+    2. **Architektura:** Oracle Cloud VM, Docker (Kamailio, MariaDB), Vercel frontend.
+    3. **Problém & řešení médií:** Překonání NAT/firewallu, doplnění záložní cesty, obousměrný audio tok.
+    4. **Demonstrace výsledků:** Screenshoty aplikace, WSS signalizace a probíhající hovor.
+    5. **Zhodnocení:** Zkušenosti, výhody/nevýhody webového WebRTC klienta oproti SIP hardwaru/softphonu.
+  * Připravit podklady pro live demo / záložní video ukázku hovoru pro samotnou obhajobu.
