@@ -9,9 +9,9 @@
 | :--- | :--- | :---: | :---: |
 | **Fáze 1** | Infrastruktura a certifikáty (Cloud / Lokál) | 🟡 Zbývá automaticky nasazovat obnovený certifikát do Kamailia | 🟢 Oracle VM, DNS a veřejné TLS ověřeny |
 | **Fáze 2** | Backend (Kamailio, MariaDB, WSS v Dockeru) | 🟢 Ověřený start s čistou databází a založení SIP účtů | 🟢 Alice a Bob se registrují přes veřejné WSS |
-| **Fáze 3** | Frontend (WebRTC webový klient JsSIP + React) | 🟢 Konfigurace TURN pro volání i příjem | 🟢 Nasazeno na Vercel |
+| **Fáze 3** | Frontend (WebRTC webový klient JsSIP + React) | 🟢 Konfigurace TURN pro volání i příjem | 🟢 Nasazeno na Vercelu |
 | **Fáze 4** | Integrace a E2E testing hovorů | 🟢 Po nasazení TURN ověřen obousměrný zvuk | 🟢 Úspěšný hovor mezi dvěma klienty přes internet (13. 11. 2026) |
-| **Fáze 5** | Dokumentace a podklady k odevzdání | 🟢 Podklady a šablony hotové | ⬜ Čeká na doplnění výsledků |
+| **Fáze 5** | Dokumentace, prezentace a obhajoba | 🟢 Šablony a podklady hotové | 🟡 Příprava reportu a slidů k obhajobě |
 
 ---
 
@@ -79,7 +79,7 @@ Backend je připravený k prvnímu ověření na VM. Pro aktuální příkazy po
 * [x] Nahrát backend na server, připravit `.env` a nastavit doménu a cestu k certifikátům.
 * [x] Připravit certifikát, spustit `docker compose up -d --build --wait` a ověřit oba kontejnery.
 * [x] Vytvořit uživatele přes `./kamailio/scripts/add-user.sh` a ověřit WSS registraci.
-* [ ] Přidat a otestovat deploy hook pro obnovený certifikát.
+* [ ] Přidat a otestovat deploy hook pro obnovený certifikát (pro dlouhodobý provoz; neblokuje krátké demo).
 
 ---
 
@@ -100,34 +100,32 @@ Klientská aplikace je již plně vyvinutá v repozitáři ve složce [`frontend
 * [x] **3. Build & konfigurace prostředí:**
   * Podpora proměnných prostředí `VITE_SIP_DOMAIN` a `VITE_SIP_WS_SERVER`.
 
-### Nasazení na Vercel:
+### Stav nasazení (Vercel):
+* [x] Nahrát změny na GitHub.
+* [x] Propojit repozitář s [Vercel.com](https://vercel.com) (Root Directory: `frontend`).
+* [x] Nastavit produkční prostředí a proměnné na Vercelu.
 * [x] Nasadit frontend s podporou TURN.
 * [x] Připojit klienta k `wss://mkzo-kamailio.duckdns.org:4443`.
-* [x] Ověřit [HTTPS frontend](https://mkzo-projekt.vercel.app/).
+* [x] Ověřit [funkční HTTPS frontend](https://mkzo-projekt.vercel.app/).
 
 ---
 
 ## Fáze 4: Integrace a Testing (Odhad: 1-2 dny)
 
-* [ ] **1. Lokální test hovoru (volitelné pro ověření před nasazením):**
-  * Spustit lokální kontejnery: `docker compose up -d`.
-  * Vygenerovat certifikát: `./certs/generate-self-signed.sh localhost`.
-  * Spustit frontend: `cd frontend && npm run dev`.
-  * Otevřít ve dvou oknech prohlížeče (Alice a Bob) a provést hovor. *(Pozn.: Pro self-signed certifikát je nutné nejprve v prohlížeči ručně potvrdit bezpečnostní výjimku na `https://localhost:4443`).*
-* [x] **2. Produkční E2E test přes internet:**
-  * Otevřít Vercel aplikaci na dvou nezávislých zařízeních (např. notebook a smartphone na mobilních datech).
-  * Přihlásit se jako Alice a Bob s doménou `mkzo-kamailio.duckdns.org`.
-  * Ověřit SIP registraci (zelený stav "Online").
-  * Zahájit hovor z jednoho zařízení a potvrdit na druhém.
-  * Ověřit obousměrný přenos hlasu. Při prvním testu se SIP hovor spojil, ale přímé ICE spojení pro zvuk selhalo. Po nastavení [TURN na Oracle VM](docs/TURN_ORACLE.md) byl hlas slyšet na obou stranách.
-* [ ] **3. Troubleshooting (kontrolní body):**
-  * Konzole prohlížeče (F12) – ověřit SDP nabídku/odpověď (`offer` / `answer`).
-  * WSS handshake – ověřit, že prohlížeč nehlásí `ERR_CERT_COMMON_NAME_INVALID` nebo chybu spojení WebSocketu.
-  * Firewall – ověřit průchodnost portu `4443/tcp`.
+* [x] **1. Lokální test hovoru:** Ověřeno ve dvou kartách lokálního frontendu s backendem na Oracle VM přes SSH tunel.
+* [x] **2. Produkční E2E test přes internet (Vercel + Kamailio):**
+  * Připojení přes veřejné WSS ověřeno na produkčním serveru.
+  * SIP registrace Alice a Boba s doménou `mkzo-kamailio.duckdns.org` funguje.
+  * Při prvním testu se SIP hovor spojil, ale přímé ICE spojení pro zvuk selhalo.
+  * Po nastavení [TURN na Oracle VM](docs/TURN_ORACLE.md) byl hlas slyšet na obou stranách.
+  * **Obousměrný přenos hovoru mezi dvěma klienty přes internet ověřen 13. 11. 2026.**
+* [ ] **3. Finální kontrola a podklady pro evaluaci:**
+  * Pořídit finální screenshoty aktivního hovoru a logů pro dokumentaci a prezentaci.
+  * Provést kontrolu stability delšího hovoru.
 
 ---
 
-## Fáze 5: Dokumentace a odevzdání (Odhad: 1 den)
+## Fáze 5: Dokumentace, prezentace a obhajoba (Odhad: 1-2 dny)
 
 Podklady a struktura pro odevzdání jsou předpřipraveny v repozitáři:
 * [x] **Podrobný popis fungování:** Vytvořena [DOKUMENTACE.md](DOKUMENTACE.md) s vysvětlením principů SIP, WSS a toku zpráv.
@@ -140,4 +138,15 @@ Podklady a struktura pro odevzdání jsou předpřipraveny v repozitáři:
   * **e. References:** Odkazy na dokumentaci JsSIP, Kamailio a standardy (RFC 7118, RFC 3261).
 
 ### Co zbývá provést:
-* [ ] Doplnit do [docs/REPORT_TEMPLATE.md](docs/REPORT_TEMPLATE.md) reálné screenshoty funkčního hovoru z Fáze 4 a exportovat do PDF (pokud zadání vyžaduje PDF).
+* [ ] **Závěrečná zpráva (Report):**
+  * Doplnit do [docs/REPORT_TEMPLATE.md](docs/REPORT_TEMPLATE.md) reálné screenshoty funkčního hovoru z Fáze 4.
+  * Zdokumentovat vyřešení záložní cesty pro média (průchod NAT / TURN fallback).
+  * Exportovat do finálního PDF (dle požadavků předmětu).
+* [ ] **Prezentace pro obhajobu projektu:**
+  * Vytvořit strukturu prezentace (cca 5–8 slidů):
+    1. **Titulní slide & cíl:** WebRTC a SIP přes WebSockets v Kamailio.
+    2. **Architektura:** Oracle Cloud VM, Docker (Kamailio, MariaDB), Vercel frontend.
+    3. **Problém & řešení médií:** Překonání NAT/firewallu, doplnění záložní cesty, obousměrný audio tok.
+    4. **Demonstrace výsledků:** Screenshoty aplikace, WSS signalizace a probíhající hovor.
+    5. **Zhodnocení:** Zkušenosti, výhody/nevýhody webového WebRTC klienta oproti SIP hardwaru/softphonu.
+  * Připravit podklady pro live demo / záložní video ukázku hovoru pro samotnou obhajobu.
