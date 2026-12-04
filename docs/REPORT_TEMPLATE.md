@@ -31,8 +31,9 @@
   - Oracle Cloud Ubuntu instance (Always Free).
   - Docker Compose orchestrace:
     - **MariaDB 10.11:** Ukládání uživatelských účtů (tabulka `subscriber`) a aktuálních lokací (`location`).
-    - **Kamailio 5.8:** SIP Proxy s moduly `db_mysql`, `tls`, `websocket`, `nathelper`.
+    - **Kamailio (balíčky Debian Bookworm):** SIP Proxy s moduly `db_mysql`, `tls`, `websocket`, `nathelper`.
   - Let's Encrypt SSL/TLS certifikát pro WSS.
+  - **coturn** na stejné VM přenáší WebRTC média, pokud se klienti nemohou spojit přímo.
 * **Frontend:**
   - React + Vite aplikace nasazená na **Vercel** (poskytuje HTTPS certifikát pro přístup k mikrofonu).
   - Knihovna **JsSIP** pro správu SIP relace v prohlížeči.
@@ -74,10 +75,10 @@ ua.start();
 ## d. Conclusion
 > **Dosažené výsledky, úspěšný test hovoru, zhodnocení výhod použití prohlížeče místo tlustého klienta.**
 
-* **Výsledky testování:**
-  - Registrace Alice a Boba v databázi MariaDB.
-  - Úspěšný hlasový hovor mezi dvěma klienty (prohlížeči).
-  - Obousměrný přenos zvuku ověřený přes HTML5 `<audio>` element.
+* **Výsledky testování (13. 11. 2026):**
+  - Alice i Bob se zaregistrovali přes veřejné WSS na `mkzo-kamailio.duckdns.org:4443`.
+  - Na [frontendu na Vercelu](https://mkzo-projekt.vercel.app/) se SIP hovor spojil. První test pouze se STUN ale skončil selháním přímého ICE spojení a bez zvuku.
+  - Po nasazení coturnu a nastavení TURN v obou klientech byl hlas slyšet oběma směry.
 * **Zhodnocení přínosů WebRTC:**
   - Nulová nutnost instalace dodatečného softwaru (stačí odkaz na webovou stránku).
   - Využití moderních webových standardů a šifrování out-of-the-box.

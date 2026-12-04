@@ -9,8 +9,8 @@
 | :--- | :--- | :---: | :---: |
 | **Fáze 1** | Infrastruktura a certifikáty (Cloud / Lokál) | 🟡 Zbývá automaticky nasazovat obnovený certifikát do Kamailia | 🟢 Oracle VM, DNS a veřejné TLS ověřeny |
 | **Fáze 2** | Backend (Kamailio, MariaDB, WSS v Dockeru) | 🟢 Ověřený start s čistou databází a založení SIP účtů | 🟢 Alice a Bob se registrují přes veřejné WSS |
-| **Fáze 3** | Frontend (WebRTC webový klient JsSIP + React) | 🟡 Připravená konfigurace TURN pro volání i příjem | 🟢 Vercel běží; zbývá nasadit verzi s TURN |
-| **Fáze 4** | Integrace a E2E testing hovorů | 🟡 SIP funguje; přímé ICE spojení na Vercelu selhalo | ⬜ Nasadit TURN a ověřit obousměrný zvuk mezi dvěma sítěmi |
+| **Fáze 3** | Frontend (WebRTC webový klient JsSIP + React) | 🟢 Konfigurace TURN pro volání i příjem | 🟢 Nasazeno na Vercel |
+| **Fáze 4** | Integrace a E2E testing hovorů | 🟢 Po nasazení TURN ověřen obousměrný zvuk | 🟢 Úspěšný hovor mezi dvěma klienty přes internet (13. 11. 2026) |
 | **Fáze 5** | Dokumentace a podklady k odevzdání | 🟢 Podklady a šablony hotové | ⬜ Čeká na doplnění výsledků |
 
 ---
@@ -76,7 +76,7 @@ Backend je připravený k prvnímu ověření na VM. Pro aktuální příkazy po
   * Vytvořen pomocný skript [`kamailio/scripts/add-user.sh`](kamailio/scripts/add-user.sh) pro přidávání SIP účtů (např. Alice a Boba) pomocí `kamctl add`.
 
 ### Co zbývá provést (Nasazení):
-* [ ] Naklonovat repozitář na server, zkopírovat `.env.example` do `.env` a nastavit doménu a cestu k certifikátům.
+* [x] Nahrát backend na server, připravit `.env` a nastavit doménu a cestu k certifikátům.
 * [x] Připravit certifikát, spustit `docker compose up -d --build --wait` a ověřit oba kontejnery.
 * [x] Vytvořit uživatele přes `./kamailio/scripts/add-user.sh` a ověřit WSS registraci.
 * [ ] Přidat a otestovat deploy hook pro obnovený certifikát.
@@ -95,16 +95,15 @@ Klientská aplikace je již plně vyvinutá v repozitáři ve složce [`frontend
     * SIP registrací (`JsSIP.UA`) a sledováním stavů spojení (WebSocket connecting, connected, registered, call states).
     * Ovládáním hovorů (Call / Hangup / Answer / Reject).
     * Zvukovým HTML5 prvkem `<audio id="remoteAudio" autoplay></audio>`.
-    * Správně nastavenými ICE/STUN servery (`stun:stun.l.google.com:19302`) v `pcConfig` při odeslání a přijetí hovoru.
+    * Nastavením STUN a volitelného TURN v `pcConfig` při odeslání a přijetí hovoru.
     * Real-time oknem s diagnostickými logy pro snadný debugging.
 * [x] **3. Build & konfigurace prostředí:**
   * Podpora proměnných prostředí `VITE_SIP_DOMAIN` a `VITE_SIP_WS_SERVER`.
 
-### Co zbývá provést (Nasazení na Vercel):
-* [ ] Nahrát změny na GitHub.
-* [ ] Propojit repozitář s [Vercel.com](https://vercel.com) (nastavit *Root Directory* na `frontend`).
-* [ ] Nastavit Environment Variables na Vercelu pro produkční doménu (nebo vyplnit přímo v UI klienta).
-* [ ] Získat HTTPS URL z Vercelu (např. `https://webrtc-kamailio.vercel.app`).
+### Nasazení na Vercel:
+* [x] Nasadit frontend s podporou TURN.
+* [x] Připojit klienta k `wss://mkzo-kamailio.duckdns.org:4443`.
+* [x] Ověřit [HTTPS frontend](https://mkzo-projekt.vercel.app/).
 
 ---
 
@@ -115,12 +114,12 @@ Klientská aplikace je již plně vyvinutá v repozitáři ve složce [`frontend
   * Vygenerovat certifikát: `./certs/generate-self-signed.sh localhost`.
   * Spustit frontend: `cd frontend && npm run dev`.
   * Otevřít ve dvou oknech prohlížeče (Alice a Bob) a provést hovor. *(Pozn.: Pro self-signed certifikát je nutné nejprve v prohlížeči ručně potvrdit bezpečnostní výjimku na `https://localhost:4443`).*
-* [ ] **2. Produkční E2E test přes internet:**
+* [x] **2. Produkční E2E test přes internet:**
   * Otevřít Vercel aplikaci na dvou nezávislých zařízeních (např. notebook a smartphone na mobilních datech).
-  * Přihlásit se jako Alice a Bob s doménou `tvoje-domena.duckdns.org`.
+  * Přihlásit se jako Alice a Bob s doménou `mkzo-kamailio.duckdns.org`.
   * Ověřit SIP registraci (zelený stav "Online").
   * Zahájit hovor z jednoho zařízení a potvrdit na druhém.
-  * Ověřit obousměrný přenos hlasu (WebRTC DTLS-SRTP P2P).
+  * Ověřit obousměrný přenos hlasu. Při prvním testu se SIP hovor spojil, ale přímé ICE spojení pro zvuk selhalo. Po nastavení [TURN na Oracle VM](docs/TURN_ORACLE.md) byl hlas slyšet na obou stranách.
 * [ ] **3. Troubleshooting (kontrolní body):**
   * Konzole prohlížeče (F12) – ověřit SDP nabídku/odpověď (`offer` / `answer`).
   * WSS handshake – ověřit, že prohlížeč nehlásí `ERR_CERT_COMMON_NAME_INVALID` nebo chybu spojení WebSocketu.
