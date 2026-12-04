@@ -11,7 +11,7 @@
 | **Fáze 2** | Backend (Kamailio, MariaDB, WSS v Dockeru) | 🟢 Ověřený start s čistou databází a založení SIP účtů | 🟢 Alice a Bob se registrují přes veřejné WSS |
 | **Fáze 3** | Frontend (WebRTC webový klient JsSIP + React) | 🟢 Konfigurace TURN pro volání i příjem | 🟢 Nasazeno na Vercelu |
 | **Fáze 4** | Integrace a E2E testing hovorů | 🟢 Po nasazení TURN ověřen obousměrný zvuk | 🟢 Úspěšný hovor mezi dvěma klienty přes internet (13. 11. 2026) |
-| **Fáze 5** | Dokumentace, prezentace a obhajoba | 🟢 Šablony a podklady hotové | 🟡 Příprava reportu a slidů k obhajobě |
+| **Fáze 5** | Dokumentace, prezentace a obhajoba | 🟢 Dokumentace a report včetně PDF dokončeny 4. 12. 2026 | 🟡 Před obhajobou zopakovat demo; prezentace zatím beze změn |
 
 ---
 
@@ -27,7 +27,7 @@ Cílem je zajistit běhové prostředí pro backend a platný SSL certifikát, b
   * Založ Always Free instanci (Ubuntu). AMD Micro instance je obvykle ihned dostupná, u ARM Ampere bývá občas plná kapacita regionu.
   * V Oracle Cloud Security Lists povol příchozí porty:
     * `22/tcp` (SSH)
-    * `80/tcp` a `443/tcp` (Let's Encrypt certbot HTTP-01 challenge)
+    * `80/tcp` (Let's Encrypt certbot HTTP-01 challenge)
     * `4443/tcp` (Kamailio WSS)
     * `5060/udp` a `5060/tcp` (volitelně pro klasický SIP)
   * > **Důležité (Firewall v Ubuntu):** Oracle Cloud instance mívají v Ubuntu předkonfigurované interní `iptables`. Po otevření portů v cloudové konzoli je nutné povolit porty i v OS:
@@ -52,7 +52,7 @@ Cílem je zajistit běhové prostředí pro backend a platný SSL certifikát, b
 
 ## Fáze 2: Konfigurace Backend (Kamailio v Dockeru) (Odhad: 2-4 dny)
 
-Backend je připravený k prvnímu ověření na VM. Pro aktuální příkazy použijte [README](README.md#-rychlý-start-pro-vývoj).
+Backend byl ověřen na Oracle VM. Pro aktuální příkazy použijte [README](README.md#-rychlý-start-pro-vývoj).
 
 * [x] **1. Konfigurace Kamailio pro WebSockets & TLS:**
   * Připraven [`kamailio/kamailio.cfg`](kamailio/kamailio.cfg) s aktivními direktivami:
@@ -130,7 +130,7 @@ Klientská aplikace je již plně vyvinutá v repozitáři ve složce [`frontend
 Podklady a struktura pro odevzdání jsou předpřipraveny v repozitáři:
 * [x] **Podrobný popis fungování:** Vytvořena [DOKUMENTACE.md](DOKUMENTACE.md) s vysvětlením principů SIP, WSS a toku zpráv.
 * [x] **Diagram architektury:** Vytvořen [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) včetně sekvenčních diagramů.
-* [x] **Šablona závěrečné zprávy:** Připravena [docs/REPORT_TEMPLATE.md](docs/REPORT_TEMPLATE.md) se strukturou dle zadání:
+* [x] **Závěrečná zpráva:** Dokončena [docs/REPORT.md](docs/REPORT.md) se zachovanou strukturou:
   * **a. Title:** WebRTC and WebSockets in Kamailio PBX
   * **b. Description:** Rozdíl mezi klasickým SIPem (UDP) a WebRTC (WSS + DTLS-SRTP).
   * **c. Task solution:** Architektura (Docker + Kamailio + Vercel frontend), kód JsSIP, konfigurace `kamailio.cfg`.
@@ -138,10 +138,11 @@ Podklady a struktura pro odevzdání jsou předpřipraveny v repozitáři:
   * **e. References:** Odkazy na dokumentaci JsSIP, Kamailio a standardy (RFC 7118, RFC 3261).
 
 ### Co zbývá provést:
-* [ ] **Závěrečná zpráva (Report):**
-  * Doplnit do [docs/REPORT_TEMPLATE.md](docs/REPORT_TEMPLATE.md) reálné screenshoty funkčního hovoru z Fáze 4.
-  * Zdokumentovat vyřešení záložní cesty pro média (průchod NAT / TURN fallback).
-  * Exportovat do finálního PDF (dle požadavků předmětu).
+* [x] **Závěrečná zpráva (Report):**
+  * Popsat konfiguraci WSS, skutečné nasazení a průběh řešení ICE/STUN/TURN.
+  * Přiložit screenshot rozhraní a skutečný výřez signalizačního logu; označit jejich důkazní limity.
+  * Exportovat [PDF](output/pdf/MKZO_report.pdf) a zkontrolovat vykreslení.
+* [ ] **Aktuální doklady před obhajobou:** Zopakovat hovor a případně přiložit nové screenshoty aktivního hovoru a použitého ICE páru. Poslední potvrzené funkční testy jsou z 13. 11. 2026.
 * [ ] **Prezentace pro obhajobu projektu:**
   * Vytvořit strukturu prezentace (cca 5–8 slidů):
     1. **Titulní slide & cíl:** WebRTC a SIP přes WebSockets v Kamailio.

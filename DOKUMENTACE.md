@@ -1,145 +1,180 @@
-# 📖 Projektová Dokumentace (I pro úplné začátečníky)
+# Technická a provozní dokumentace
 
-Tento dokument slouží jako živý přehled projektu: **co už v repozitáři máme, jak to funguje a proč jsou věci udělané zrovna takhle**. 
+**Zadání:** Configuration of the Websockets in Kamailio
 
----
+**Autoři:** Martin Kalus (KAL0326), Tomáš Kirnig (KIR0041)
 
-## 1. O čem tenhle projekt vlastně je? (Vysvětlení v lidské řeči)
+**Předmět:** MKZO, VŠB-TUO
 
-Představ si, že chceš v prohlížeči (např. v Chromu) kliknout na tlačítko a zavolat kamarádovi na druhý počítač.
+**Poslední redakce:** 4. 12. 2026. Poslední doložený funkční test: 13. 11. 2026.
 
-### Problém:
-1. **Klasická telefonie (SIP):** Běžné internetové telefony používají protokol SIP a posílají data přes UDP porty. Jenže webový prohlížeč z bezpečnostních důvodů **neumí** přímo otevírat surové UDP pakety.
-2. **WebRTC:** Moderní prohlížeče sice umí přenášet zvuk a video v reálném čase přímo mezi sebou (**WebRTC**), ale samy od sebe nevědí, *komu* a *kam* vlastně zavolat. Nemají telefonní seznam ani způsob, jak tomu druhému poslat zprávu *"Zvoň, někdo ti volá!"*.
+## 1. Rozsah řešení
 
-### Řešení v tomto projektu:
-* **Kamailio jako ústředna:** Kamailio funguje jako inteligentní telefonní ústředna (SIP Proxy).
-* **WebSockets jako most:** Naučíme Kamailio přijímat spojení přes WebSockets (`ws://` a šifrované `wss://`), což je protokol, kterému webové prohlížeče perfektně rozumí.
-* **Výsledek:** Prohlížeč pošle přes WebSocket žádost o hovor do Kamailia, Kamailio zazvoní na druhý prohlížeč a jakmile se hovor přijme, zvuk už proudí přímo mezi oběma prohlížeči (peer-to-peer).
+Řešení přijímá SIP zprávy z webových klientů přes zabezpečený WebSocket (WSS).
+Ověření tvoří registrace Alice a Boba, sestavení hovoru a přenos hlasu.
+Kamailio funguje jako SIP proxy a registrar; není plnou PBX s konferencemi,
+hlasovou schránkou nebo napojením do veřejné telefonní sítě.
 
----
+JsSIP vytváří SIP zprávy a SDP nabídku/odpověď. WebRTC zajišťuje mikrofon a média.
+WSS signalizace přes Kamailio a DTLS-SRTP audio jsou oddělené cesty.
+Zvuk může téct přímo mezi prohlížeči nebo přes samostatný coturn. Diagramy
+a průběh hovoru jsou v [architektuře](docs/ARCHITECTURE.md).
 
-## 2. Co už v repozitáři máme hotové? (Aktuální stav)
+## 2. Nasazení
 
-| Komponenta | Co to je | Kde to najdeš | Proč to máme |
-| :--- | :--- | :--- | :--- |
-| **Docker Compose** | Spouštěč služeb | [`docker-compose.yml`](docker-compose.yml) | Spustí databázi i telefonní server jedním příkazem bez složité instalace na systém. |
-| **Konfigurace Kamailio** | Mozek ústředny | [`kamailio/kamailio.cfg`](kamailio/kamailio.cfg) | Říká Kamailiu, že má mluvit přes WebSockets, ověřovat hesla v databázi a směrovat hovory. |
-| **TLS šifrování** | Zabezpečení | [`kamailio/tls.cfg`](kamailio/tls.cfg) | Zajišťuje bezpečné WSS (`wss://`) spojení na portu `4443`. Bez HTTPS/WSS prohlížeč odmítne přístup k mikrofonu. |
-| **MariaDB (databáze)** | Paměť ústředny | V rámci `docker-compose` | Pamatuje si registrované uživatele (jméno, heslo) a to, kde jsou zrovna připojení (lokace). |
-| **Pomocné skripty** | Pohodlné příkazy | [`kamailio/scripts/`](kamailio/scripts/) | `init-db.sh` vytvoří tabulky v databázi, `add-user.sh` přidá nového uživatele (např. Alici a Boba). |
-| **Certifikáty** | Klíče pro SSL | [`certs/`](certs/) | Skript `generate-self-signed.sh` pro lokální testování + složka pro budoucí Let's Encrypt. |
-| **Webový klient** | Telefon v prohlížeči | [`frontend/`](frontend/) | React aplikace s knihovnou **JsSIP** – má políčka pro login, input pro volaného a tlačítka Call / Hangup. |
-| **Ignorované soubory** | Bezpečnostní filtr | [`.gitignore`](.gitignore) | Chrání před únikem privátních klíčů, hesel z `.env`, databáze i objemných `node_modules`. |
-| **Šablony proměnných** | Konfigurace prostředí | [`.env.example`](.env.example) | Vzor pro nastavení domény, hesel a cest k certifikátům. |
-| **Dokumentace** | Schémata a šablona | [`docs/`](docs/) | Diagram toku dat (`ARCHITECTURE.md`) a šablona závěrečné zprávy k odevzdání (`REPORT_TEMPLATE.md`). |
+| Položka | Nastavení ověřeného nasazení |
+|---|---|
+| VM | Oracle Cloud Always Free, Zurich, Ubuntu 24.04 |
+| Typ VM | VM.Standard.E2.1.Micro, AMD, 1 GB RAM |
+| Frontend | [mkzo-projekt.vercel.app](https://mkzo-projekt.vercel.app/) |
+| SIP doména | `mkzo-kamailio.duckdns.org` |
+| WSS | `wss://mkzo-kamailio.duckdns.org:4443` |
+| TURN | `turn:mkzo-kamailio.duckdns.org:3478?transport=udp` |
+| Backend | Kamailio a MariaDB 10.11 v Docker Compose |
+| Média relay | coturn jako systémová služba mimo Compose |
+| TLS | Let's Encrypt; WSS TLS končí přímo v Kamailiu |
 
----
+Adresy identifikují nasazení, nepředstavují záruku nepřetržité dostupnosti.
+Verze Kamailia není v Dockerfile fixovaná: instaluje se spolu s moduly z Debian
+Bookworm. Verzi instance ověří `sudo docker compose exec kamailio kamailio -v`.
 
-## 3. Podrobné vysvětlení souborů (Jak to do sebe zapadá)
+## 3. Soubory a závislosti
 
-### A. `docker-compose.yml`
-Tento soubor je jako stavební plán pro Docker. Definuje dvě propojené služby:
-1. **`mariadb`:** Databázový server. Běží na pozadí a čeká na dotazy od Kamailia. Má svůj svazek `mariadb_data`, aby se data neztratila při restartu.
-2. **`kamailio`:** Samotná ústředna. Sestaví se z `kamailio/Dockerfile` a má otevřené porty:
-   - `5060` (běžný SIP – pro jistotu nebo klasické softphony),
-   - `4443` (šifrovaný WSS – sem se připojuje náš webový klient),
-   - `8080` (nešifrovaný WS pro lokální ladění).
+| Soubor | Význam |
+|---|---|
+| `docker-compose.yml` | Privátní síť DB, svazek dat, healthcheck a WSS port |
+| `kamailio/Dockerfile` | Shodné balíčky serveru, modulů a SQL schématu |
+| `kamailio/kamailio.cfg` | Listenery, moduly, autentizace, registrace a směrování |
+| `kamailio/tls.cfg` | Cesty k certifikátu a klíči |
+| `kamailio/kamctlrc` | Připojení administračního nástroje k MariaDB |
+| `kamailio/scripts/add-user.sh` | Přidání SIP účtu pomocí kamctl |
+| `kamailio/scripts/init-db.sh` | Samostatné spuštění a kontrola DB |
+| `frontend/src/App.jsx` | Registrace, hovory, připojení audia a TURN formulář |
+| [docs/TURN_ORACLE.md](docs/TURN_ORACLE.md) | Instalace coturnu a firewall |
+| [docs/REPORT.md](docs/REPORT.md) | Závěrečná zpráva |
 
-### B. `kamailio/kamailio.cfg`
-Tohle je nejdůležitější konfigurační soubor backendu. Na začátku obsahuje direktivy:
-```text
-#!define WITH_MYSQL        # Zapne podporu databáze MySQL / MariaDB
-#!define WITH_AUTH         # Zapne ověřování uživatelů heslem
-#!define WITH_USRLOCDB     # Zapne ukládání online uživatelů do databáze
-#!define WITH_TLS          # Zapne šifrování certifikátem
-#!define WITH_WEBSOCKETS   # Zapne podporu protokolu WebSockets
-```
-Dále obsahuje klíčový blok `event_route[xhttp:request]`:
-Když se prohlížeč pokusí připojit přes WebSocket, pošle HTTP požadavek s hlavičkou `Upgrade: websocket`. Kamailio tento požadavek odchytí, zavolá funkci `ws_handle_handshake()` a přepne toto spojení do režimu obousměrného SIP kanálu.
+Vícefázový Dockerfile vytváří SQL inicializační obraz MariaDB ze stejného balíčku,
+jaký používá Kamailio. Při prvním startu s prázdným svazkem se vytvoří version,
+subscriber, location a další tabulky z příslušných skriptů. Healthcheck ověřuje
+dostupnost tabulek přes TCP a Kamailio čeká na zdravou DB. Inicializace se znovu
+nespustí nad již existujícím svazkem.
 
-### C. `kamailio/tls.cfg`
-Prohlížeče (Chrome, Firefox) striktně zakazují nešifrovaný přístup k mikrofonu a odmítají WebSockets z nezabezpečených stránek. Tento soubor říká Kamailiu, kde na disku najde soubory:
-- `fullchain.pem` (veřejný certifikát)
-- `privkey.pem` (soukromý klíč)
+## 4. Konfigurace Kamailia
 
-### D. `frontend/` (React + JsSIP)
-Webový klient, který simuluje fyzický telefonní přístroj:
-- **`JsSIP.UA`:** Vytvoří softwarového SIP agenta přímo v paměti prohlížeče.
-- **`JsSIP.WebSocketInterface`:** Zajistí transportní spojení na adresu `wss://domena:4443`.
-- **STUN server (`stun:stun.l.google.com:19302`):** Pomáhá prohlížeči zjistit jeho skutečnou veřejnou IP adresu a port, pokud sedí za domácím Wi-Fi routerem (NAT traversal).
-- **`<audio id="remoteAudio" autoplay>`:** HTML5 prvek, do kterého se po přijetí hovoru automaticky napojí zvuk přicházející od druhého účastníka.
+`#!defenvs DBURL=DB_URL` a `#!defenvs SIP_DOMAIN` přebírají údaje z Compose.
+WSS listener naslouchá na 4443 a inzeruje veřejnou SIP doménu. Direktiva alias
+umožní rozpoznat doménu jako vlastní při kontrole požadavků.
 
----
+Moduly tls, xhttp a websocket zajišťují TLS, HTTP požadavek a WebSocket upgrade.
+V `event_route[xhttp:request]` se ověřuje port a hlavičky požadavku,
+poté `ws_handle_handshake()` zpracuje upgrade. Běžný HTTP GET vrací 404.
 
-## 4. Jak probíhá hovor krok za krokem?
+Auth, auth_db a db_mysql ověřují SIP Digest proti tabulce subscriber.
+`calculate_ha1=0` používá předpočítané HA1. `use_domain=1` zahrnuje do výběru
+účtu i doménu, takže alice@localhost a alice@mkzo-kamailio.duckdns.org
+jsou dva různé účty. Kamctl má sjednocené přístupové údaje DBRWUSER/DBRWPW
+i DBROUSER/DBROPW pro zápis a kontrolní dotazy.
 
-```
-[Prohlížeč Alice]               [Kamailio Server]               [MariaDB]               [Prohlížeč Bob]
-       |                                |                           |                          |
-       | --- 1. WebSocket Handshake --> |                           |                          |
-       | <--- 2. Spojení navázáno ----- |                           |                          |
-       |                                |                           |                          |
-       | --- 3. REGISTER (Alice) -----> |                           |                          |
-       | <--- 4. 401 Unauthorized ----- | (Výzva k zadání hesla)   |                          |
-       | --- 5. REGISTER + Heslo -----> | --- 6. Ověř heslo ------> |                          |
-       |                                | <--- 7. Heslo sedí ------ |                          |
-       | <--- 8. 200 OK (Online) ------ |                           |                          |
-       |                                |                           |                          |
-       | --- 9. INVITE (Volám Boba) --> |                                                      |
-       |    (obsahuje SDP nabídku)      | --- 10. INVITE (přeposlání) -----------------------> |
-       |                                | <--- 11. 180 Ringing (Zvoní) ----------------------- |
-       | <--- 12. 180 Ringing --------- |                                                      |
-       |                                | <--- 13. 200 OK (Bob zvedl hovor) ------------------ |
-       | <--- 14. 200 OK -------------- |                                                      |
-       | --- 15. ACK -----------------> | --- 16. ACK ---------------------------------------> |
-       |                                |                                                      |
-       | ==================== 17. ZVUK PROUDÍ PŘÍMO (WebRTC DTLS-SRTP) ====================== |
-```
+Registrar a usrloc ukládají a vyhledávají kontakty. Nathelper zachovává informaci
+o skutečném zdroji WebSocket požadavku a zpracovává aliasy kontaktů. Modul tm
+řídí transakce a rr směrování dalších zpráv dialogu. Pouhé nadefinování WITH_*
+nepřidává funkce: rozhodující jsou načtené moduly, parametry a routy.
 
-> **Důležitá poznámka:** Všimni si kroku 17. Kamailio řídí **pouze signalizaci** (kdo komu volá a domluvení parametrů). Samotný hlas (audio stream) vůbec neprochází serverem, ale teče napřímo mezi oběma prohlížeči šifrovaně přes WebRTC. Server tak není přetěžován zpracováním zvuku.
+TLS konfigurace nevyžaduje klientský certifikát. Klienta ověřuje SIP Digest.
+Prohlížeč nezávisle ověřuje serverový certifikát. HTTPS frontend poskytuje
+bezpečný kontext potřebný pro mikrofon; localhost je vývojová výjimka.
+Neplatí, že by prohlížeče obecně zakazovaly všechny nešifrované WebSockety.
 
----
+## 5. Spuštění a používání
 
-## 5. Jak to spustit a otestovat na svém počítači?
+Pro čistý lokální start postupujte podle [README](README.md). Je nutné vytvořit
+vlastní hesla v .env a certifikát před startem. Na existující Oracle VM
+nepřepisujte .env ani datový svazek. Stav a logy v adresáři backendu ověří:
 
-Pokud chceš projekt vyzkoušet lokálně:
-
-### Krok 1: Spusť backend (Kamailio a MariaDB)
-Nejprve připrav `.env` a lokální certifikát podle [README](README.md#-rychlý-start-pro-vývoj). Pak v kořenu projektu spusť:
 ```bash
-docker compose up -d --build --wait
+sudo docker compose ps
+sudo docker compose logs --tail=80 kamailio
+sudo docker compose exec -T kamailio kamcmd ul.dump
+sudo systemctl is-active coturn
 ```
-*(Pokud Docker hlásí oprávnění k docker.sock, spusť příkaz přes `sudo`.)*
 
-### Krok 2: Vytvoř testovací uživatele
-MariaDB vytvoří tabulky při inicializaci nového datového svazku. Po spuštění přidej testovací účty s vlastními hesly:
+Přidání nového veřejného SIP účtu bez vložení hesla přímo do příkazové historie:
+
 ```bash
-bash ./kamailio/scripts/add-user.sh alice@localhost 'VLASTNI_HESLO_ALICE'
-bash ./kamailio/scripts/add-user.sh bob@localhost 'VLASTNI_HESLO_BOB'
+read -rsp 'Heslo nového SIP účtu: ' sip_pass; echo
+sudo bash kamailio/scripts/add-user.sh alice@mkzo-kamailio.duckdns.org "$sip_pass"
+unset sip_pass
 ```
 
-### Krok 3: Spusť frontend
-V novém okně terminálu:
+Existující účet nemažte jen proto, abyste změnili heslo. Databázové heslo v .env,
+SIP hesla a TURN heslo slouží odlišným účelům. HA1 chraňte jako přihlašovací údaj.
+
+Ve frontendu vyplňte veřejný WSS endpoint, SIP doménu, jméno alice nebo bob
+a SIP heslo. Pro TURN vyplňte v rozbalovací sekci adresu, TURN uživatele a jeho
+heslo **na obou zařízeních před hovorem**. Údaje z formuláře nejsou ukládány do
+localStorage; po obnově stránky je zadejte znovu. Do veřejných VITE_* proměnných
+nepatří SIP ani TURN hesla.
+
+Po registraci je stav Online. Volající zadá druhého uživatele a stiskne Call.
+Volaný klikne na Přijmout nebo Odmítnout. Hangup ukončí probíhající hovor.
+Pro veřejný test nepoužívejte SIP doménu localhost ani SSH tunel.
+
+## 6. Firewall a certifikát
+
+Přehled portů je v [architektuře](docs/ARCHITECTURE.md#síť-a-tls).
+Compose publikuje pouze WSS 4443; MariaDB, SIP 5060 a WS 8080 nemají hostitelské
+mapování. Porty coturnu jsou 3478/udp, 3478/tcp a relay rozsah 49160-49200/udp.
+Příchozí provoz povolte v Oracle i na hostiteli pro příslušnou službu.
+
+Na VM se nastavilo `SIP_DOMAIN=mkzo-kamailio.duckdns.org`,
+`WSS_BIND_IP=0.0.0.0` a `SSL_CERTS_DIR=/etc/mkzo/tls`. Certbot obsluhuje
+HTTP-01 přes port 80. Do /etc/mkzo/tls byly zkopírovány skutečné PEM soubory,
+nikoli odkazy do neviditelného adresáře archive.
+
+Certbot má naplánovanou obnovu originálů. Automatické kopírování do mountu
+Kamailia a restart služby je otevřený provozní úkol. Obnova originálů sama
+neprokazuje, že WSS už používá nový certifikát. Ruční nasazení po obnově:
+
 ```bash
-cd frontend
-npm run dev
+domain=mkzo-kamailio.duckdns.org
+sudo install -d -m 700 /etc/mkzo/tls
+sudo install -m 644 "/etc/letsencrypt/live/$domain/fullchain.pem" /etc/mkzo/tls/fullchain.pem
+sudo install -m 600 "/etc/letsencrypt/live/$domain/privkey.pem" /etc/mkzo/tls/privkey.pem
+sudo docker compose restart kamailio
 ```
-Otevři si v prohlížeči `http://localhost:3000`.
 
----
+Z klientského počítače ověřte https://mkzo-kamailio.duckdns.org:4443/.
+404 bez chyby certifikátu je očekávaná; sama neověřuje SIP registraci.
 
-## 6. Co nás čeká v dalších fázích? (Podle roadmapy)
+## 7. Ověření a diagnostika
 
-1. **Fáze 1 (Infrastruktura na Cloudu):**
-   - Zprovoznit bezplatnou instanci v Oracle Cloudu (Ubuntu).
-   - Založit doménu zdarma na DuckDNS (např. `tomas-kamailio.duckdns.org`).
-   - Vygenerovat pravý certifikát přes Let's Encrypt (`certbot`).
-2. **Fáze 2 (Nasazení na server):**
-   - Spustit náš připravený `docker-compose.yml` přímo na Oracle serveru s ostrým certifikátem.
-3. **Fáze 3 (Frontend na Vercel):**
-   - Propojit složku `frontend` s Vercel.com pro bezplatný HTTPS web.
-4. **Fáze 4 (Testování):**
-   - Otevřít web na dvou zařízeních (PC + mobil), přihlásit Alice a Boba a provést skutečný hovor.
-5. **Fáze 5 (Odevzdání):**
-   - Vyplnit předpřipravenou šablonu zprávy v [`docs/REPORT_TEMPLATE.md`](docs/REPORT_TEMPLATE.md).
+Dne 13. 11. 2026 fungoval čistý start DB, vytvoření účtů, veřejná WSS registrace,
+příjem a ukončení hovoru. Při testu frontendu na Vercelu přímá ICE cesta selhala;
+po nastavení coturnu účastníci potvrdili slyšitelný hlas v obou směrech.
+
+| Příznak | Kontrola |
+|---|---|
+| WebSocket se nepřipojí | DNS, důvěryhodnost TLS, port 4443, mapování Compose |
+| Authentication Error | Účet a doména, heslo, auth_db use_domain |
+| Already exists s SQL Access denied | DBROUSER/DBROPW v kamctlrc; nejde o průkaz existence účtu |
+| Unavailable | Aktivní registrace volaného v kamcmd ul.dump |
+| SIP hovor spojen, ICE failed | TURN údaje obou klientů, port 3478 a relay rozsah |
+| Audio stopa přidělena, ale ticho | inbound-rtp.bytesReceived, energie, mikrofon a výstup zvuku |
+| Audio autoplay error | Povolení přehrávání prohlížečem a interakce uživatele |
+
+V Chromu otevřete chrome://webrtc-internals před hovorem. Rostoucí bytesReceived
+dokládá příjem RTP dat, nikoli jejich slyšitelný obsah. Úroveň a energie zvuku
+pomohou odlišit tichý vstup od potíží s přehráváním. Relay v **použitém** ICE páru
+prokazuje relay cestu; samotná existence relay kandidáta tuto cestu nedokazuje.
+
+## 8. Omezení a předání
+
+Řešení je demonstrátor zadání, nikoli služba s garantovanou dostupností.
+Není doložen dlouhodobý zátěžový test, přesná latence ani procento úspěšných
+hovorů. Není doložen konkrétní typ NAT, pouze selhání přímého ICE spojení.
+Systém nezaručuje průchod libovolnou firemní sítí.
+
+TURN používá testovací účet s dlouhodobým heslem, kvótami a omezeným relay
+rozsahem. Pro trvalou službu je vhodné krátkodobé přidělování TURN přístupů.
+Před obhajobou zopakujte registraci, hovor oběma směry a zavěšení, ověřte
+certifikát a uložte aktuální doklady bez hesel, tokenů a soukromých klíčů.

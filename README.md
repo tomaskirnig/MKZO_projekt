@@ -2,6 +2,21 @@
 
 **Cíl:** Zprovoznit server pro směrování hovorů mezi webovými klienty pomocí WebRTC a SIP přes WebSockets.
 
+**Zadání:** Configuration of the Websockets in Kamailio.
+**Autoři:** Martin Kalus (KAL0326), Tomáš Kirnig (KIR0041).
+
+Funkční test z 13. 11. 2026 ověřil veřejné WSS, registraci i hovor se zvukem
+po doplnění TURN. [Závěrečná zpráva](docs/REPORT.md) popisuje výsledky a limity;
+[PDF zprávy](output/pdf/MKZO_report.pdf) je připravené pro odevzdání.
+
+| Služba | Adresa |
+|---|---|
+| Webový klient | [mkzo-projekt.vercel.app](https://mkzo-projekt.vercel.app/) |
+| WSS | `wss://mkzo-kamailio.duckdns.org:4443` |
+| SIP doména | `mkzo-kamailio.duckdns.org` |
+
+Provozní stav k dnešnímu dni není touto dokumentací znovu ověřený.
+
 ---
 
 ## 📁 Struktura repozitáře
@@ -26,7 +41,8 @@
 │   └── package.json            # Závislosti (jssip, react, lucide-react)
 └── docs/                       # Dokumentace k odevzdání
     ├── ARCHITECTURE.md         # Architektonický diagram a popis toku zpráv
-    └── REPORT_TEMPLATE.md      # Šablona závěrečné zprávy dle zadání
+    ├── TURN_ORACLE.md          # Instalace coturnu, porty a test
+    └── REPORT.md               # Závěrečná zpráva dle zadání
 ```
 
 ---
@@ -88,7 +104,8 @@ Podrobný postup podle fází projektu naleznete v [roadmapa_projektu.md](roadma
 2. **Vercel (Fáze 3):**
    - Propojte GitHub repozitář s [Vercel](https://vercel.com).
    - Nastavte Root Directory na `frontend`.
-   - Vercel automaticky nasadí aplikaci s platným HTTPS certifikátem pro přístup k mikrofonu.
+   - Nastavte `VITE_SIP_DOMAIN=mkzo-kamailio.duckdns.org` a `VITE_SIP_WS_SERVER=wss://mkzo-kamailio.duckdns.org:4443`. Vercel poskytne HTTPS pro přístup k mikrofonu.
+   - Pokud přímá ICE cesta neprojde, nastavte [TURN](docs/TURN_ORACLE.md) v obou klientech. TURN běží na VM jako systémová služba mimo Compose.
 
 ---
 
@@ -96,4 +113,6 @@ Podrobný postup podle fází projektu naleznete v [roadmapa_projektu.md](roadma
 
 - [Podrobná dokumentace projektu s vysvětlením (DOKUMENTACE.md)](DOKUMENTACE.md)
 - [Architektura systému a toky dat](docs/ARCHITECTURE.md)
-- [Šablona závěrečné zprávy pro odevzdání](docs/REPORT_TEMPLATE.md)
+- [Závěrečná zpráva pro odevzdání](docs/REPORT.md)
+- [PDF závěrečné zprávy](output/pdf/MKZO_report.pdf)
+- Reprodukce PDF: `python scripts/build_report.py` (Python, ReportLab a Pillow; standardně fonty Arial a Consolas z Windows, případně `MKZO_REPORT_FONT_DIR`).
