@@ -298,7 +298,7 @@ section.cover {
   padding-top: 2px;
 }
 
-/* Dark Carbon Slides (5 & 9) */
+/* Dark Carbon Slides (5 & 8) */
 section.dark {
   background: var(--carbon);
   color: var(--carbon-ink);
@@ -488,59 +488,7 @@ td.col-other {
   color: var(--ink);
 }
 
-/* Slide 8: Light Summary */
-.summary-grid {
-  display: grid;
-  grid-template-columns: 1.18fr 0.82fr;
-  gap: 54px;
-  margin-top: 12px;
-  align-items: start;
-}
-
-.summary-statement {
-  font-family: var(--display);
-  font-size: 40px;
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.025em;
-  color: var(--ink);
-  margin: 0 0 24px 0;
-}
-
-.summary-statement span.hi {
-  color: var(--cobalt);
-}
-
-.summary-row {
-  display: grid;
-  grid-template-columns: 44px 1fr;
-  padding: 15px 0;
-  border-top: 1px solid var(--hairline);
-  font-size: 17.5px;
-}
-
-.summary-row:last-child {
-  border-bottom: 1px solid var(--hairline);
-}
-
-.summary-side {
-  padding-top: 8px;
-  border-left: 1px solid var(--hairline);
-  padding-left: 38px;
-}
-
-.summary-side ul {
-  margin: 10px 0 0 0;
-  padding-left: 18px;
-  color: var(--muted);
-  font-size: 17px;
-}
-
-.summary-side li {
-  margin-bottom: 12px;
-}
-
-/* Slide 9: Dedicated Thank You / Q&A */
+/* Slide 8: Dedicated Thank You */
 section.dark-closing {
   background-color: var(--carbon);
   background-image: radial-gradient(#232A35 1px, transparent 1px);
@@ -562,14 +510,6 @@ section.dark-closing {
   letter-spacing: -0.03em;
   color: var(--carbon-ink);
   margin: 14px 0 14px 0;
-}
-
-.thanks-sub {
-  font-family: var(--display);
-  font-size: 28px;
-  font-weight: 600;
-  color: var(--cobalt-bright);
-  margin: 0;
 }
 
 .thanks-grid {
@@ -987,50 +927,13 @@ Když srovnáme naše webové řešení s klasickými aplikacemi jako MicroSIP n
 
 ---
 
-<div class="slug"><span class="slug-accent">07</span> // Závěr</div>
-
-# Závěr projektu
-
-<div class="summary-grid">
-  <div>
-    <div class="summary-statement">Projekt splnil <span class="hi">všechny cíle</span>.</div>
-    <div class="summary-row">
-      <span class="goal-num">01</span>
-      <span>Cloudové <strong>Kamailio WSS + MariaDB</strong> v Dockeru</span>
-    </div>
-    <div class="summary-row">
-      <span class="goal-num">02</span>
-      <span>Nasazený <strong>React + JsSIP</strong> klient na Vercelu</span>
-    </div>
-    <div class="summary-row">
-      <span class="goal-num">03</span>
-      <span>Ověřený obousměrný hovor přes internet a NAT</span>
-    </div>
-  </div>
-
-  <div class="summary-side">
-    <h2>Možný budoucí rozvoj</h2>
-    <ul>
-      <li>Podpora videohovorů (WebRTC video tracky)</li>
-      <li>Konferenční místnosti (RTPEngine / Janus)</li>
-    </ul>
-  </div>
-</div>
-
-<!--
-Projekt splnil všechny vytyčené cíle – máme funkční cloudový backend s Kamailiem a TURN fallbackem, nasazeného webového klienta na Vercelu a ověřený obousměrný přenos hlasu přes internet. V budoucnu lze systém snadno rozšířit o videohovory nebo konference.
--->
-
----
-
 <!-- _class: dark-closing -->
 <!-- _paginate: false -->
 <!-- _footer: "" -->
 
 <div class="thanks-hero">
-  <div class="slug"><span class="slug-accent">MKZO 2026</span> // Q&amp;A</div>
+  <div class="slug"><span class="slug-accent">MKZO 2026</span></div>
   <div class="thanks-title">Děkujeme za pozornost.</div>
-  <p class="thanks-sub">Prostor pro dotazy</p>
 </div>
 
 <div class="thanks-grid">
