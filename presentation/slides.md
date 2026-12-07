@@ -116,6 +116,11 @@ pre code {
   font-size: inherit;
 }
 
+pre .hljs-string { color: #7DD3FC !important; }
+pre .hljs-keyword { color: #FF7B72 !important; }
+pre .hljs-built_in { color: #FFA657 !important; }
+pre .hljs-comment { color: #94A3B8 !important; }
+
 /* Slide 1: Cover */
 section.cover {
   background-color: var(--sheet);
@@ -581,7 +586,7 @@ section.showcase::after {
   </div>
   <div>
     <div class="meta-label">Technologie</div>
-    <div class="meta-val">Kamailio 5.8 &middot; MariaDB &middot; React + JsSIP &middot; coturn</div>
+    <div class="meta-val">Kamailio &middot; MariaDB &middot; React + JsSIP &middot; coturn</div>
   </div>
   <div>
     <div class="meta-label">Živá Instance</div>
@@ -635,7 +640,7 @@ Klasický SIP je základem VoIP, ale běží nad UDP nebo TCP, k čemuž prohlí
 <div class="spec-strip">
   <div class="spec-col">
     <h2>Backend &bull; Oracle Cloud VM</h2>
-    <p>Docker Compose: <strong>Kamailio 5.8</strong> + <strong>MariaDB 10.11</strong></p>
+    <p>Docker Compose: <strong>Kamailio</strong> + <strong>MariaDB 10.11</strong></p>
   </div>
   <div class="spec-col">
     <h2>Transport &bull; TLS &amp; NAT</h2>
@@ -674,20 +679,22 @@ Klasický SIP je základem VoIP, ale běží nad UDP nebo TCP, k čemuž prohlí
     <text x="40" y="198" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#0052CC">JsSIP &rarr; SIP over WSS</text>
     <text x="40" y="224" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#0F766E">WebRTC &rarr; Mic / Audio</text>
     <text x="40" y="250" font-family="JetBrains Mono, monospace" font-size="11" fill="#5A6270">Opus &bull; ICE Agent</text>
-    <rect x="370" y="18" width="380" height="205" rx="2" fill="#ECEFF3" stroke="#111318" stroke-width="1.8"/>
-    <text x="390" y="44" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#111318">ORACLE CLOUD VM &bull; DOCKER COMPOSE</text>
-    <rect x="390" y="60" width="340" height="72" rx="2" fill="#FFFFFF" stroke="#0052CC" stroke-width="1.8"/>
-    <text x="408" y="88" font-family="Space Grotesk, sans-serif" font-size="18" font-weight="700" fill="#111318">Kamailio 5.8 SIP Proxy</text>
-    <text x="408" y="112" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#5A6270">WSS :4443 (Let's Encrypt) &bull; SIP :5060</text>
-    <rect x="390" y="148" width="164" height="58" rx="2" fill="#FFFFFF" stroke="#5A6270" stroke-width="1.3"/>
-    <text x="405" y="173" font-family="Space Grotesk, sans-serif" font-size="14.5" font-weight="700" fill="#111318">MariaDB 10.11</text>
-    <text x="405" y="193" font-family="JetBrains Mono, monospace" font-size="11" fill="#5A6270">subscriber, location</text>
-    <rect x="566" y="148" width="164" height="58" rx="2" fill="#FFFFFF" stroke="#5A6270" stroke-width="1.3"/>
-    <text x="581" y="173" font-family="Space Grotesk, sans-serif" font-size="14.5" font-weight="700" fill="#111318">coturn TURN</text>
-    <text x="581" y="193" font-family="JetBrains Mono, monospace" font-size="11" fill="#5A6270">Relay :3478 UDP/TCP</text>
-    <line x1="472" y1="132" x2="472" y2="148" stroke="#111318" stroke-width="1.5"/>
-    <rect x="455" y="242" width="210" height="32" rx="2" fill="#FFFFFF" stroke="#5A6270" stroke-width="1.2"/>
-    <text x="560" y="263" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#5A6270">Google STUN :19302</text>
+    <rect x="366" y="10" width="388" height="236" rx="2" fill="#ECEFF3" stroke="#111318" stroke-width="1.8"/>
+    <text x="382" y="28" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#111318">ORACLE CLOUD VM &bull; UBUNTU 24.04</text>
+    <rect x="380" y="38" width="360" height="142" rx="2" fill="#E3E8EF" stroke="#5A6270" stroke-width="1.2" stroke-dasharray="5,3"/>
+    <text x="392" y="54" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="#0052CC">DOCKER COMPOSE</text>
+    <rect x="392" y="62" width="336" height="54" rx="2" fill="#FFFFFF" stroke="#0052CC" stroke-width="1.8"/>
+    <text x="408" y="85" font-family="Space Grotesk, sans-serif" font-size="16.5" font-weight="700" fill="#111318">Kamailio SIP Proxy</text>
+    <text x="408" y="105" font-family="JetBrains Mono, monospace" font-size="11" fill="#5A6270">WSS :4443 (Let's Encrypt) &bull; interní SIP :5060</text>
+    <line x1="560" y1="116" x2="560" y2="128" stroke="#111318" stroke-width="1.5"/>
+    <rect x="392" y="128" width="336" height="42" rx="2" fill="#FFFFFF" stroke="#5A6270" stroke-width="1.3"/>
+    <text x="408" y="154" font-family="Space Grotesk, sans-serif" font-size="14.5" font-weight="700" fill="#111318">MariaDB 10.11</text>
+    <text x="712" y="154" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#5A6270">subscriber, location</text>
+    <rect x="380" y="190" width="360" height="44" rx="2" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5"/>
+    <text x="396" y="217" font-family="Space Grotesk, sans-serif" font-size="14.5" font-weight="700" fill="#111318">coturn TURN</text>
+    <text x="724" y="217" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#5A6270">systemd služba &bull; :3478 UDP/TCP</text>
+    <rect x="455" y="258" width="210" height="30" rx="2" fill="#FFFFFF" stroke="#5A6270" stroke-width="1.2"/>
+    <text x="560" y="278" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#5A6270">Google STUN :19302</text>
     <rect x="850" y="95" width="250" height="175" rx="2" fill="#FFFFFF" stroke="#111318" stroke-width="1.8"/>
     <text x="870" y="126" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#5A6270">KLIENT B &bull; VERCEL HTTPS</text>
     <text x="870" y="154" font-family="Space Grotesk, sans-serif" font-size="21" font-weight="700" fill="#111318">Bob (Prohlížeč)</text>
@@ -695,15 +702,15 @@ Klasický SIP je základem VoIP, ale běží nad UDP nebo TCP, k čemuž prohlí
     <text x="870" y="198" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#0052CC">JsSIP &rarr; SIP over WSS</text>
     <text x="870" y="224" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#0F766E">WebRTC &rarr; Mic / Audio</text>
     <text x="870" y="250" font-family="JetBrains Mono, monospace" font-size="11" fill="#5A6270">Opus &bull; ICE Agent</text>
-    <path d="M 274 115 L 328 115 L 328 96 L 386 96" fill="none" stroke="#0052CC" stroke-width="2.2" marker-start="url(#tCob2)" marker-end="url(#tCob)"/>
-    <text x="318" y="82" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#0052CC">WSS SIGNALIZACE</text>
-    <path d="M 846 115 L 792 115 L 792 96 L 734 96" fill="none" stroke="#0052CC" stroke-width="2.2" marker-start="url(#tCob2)" marker-end="url(#tCob)"/>
-    <text x="808" y="82" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#0052CC">WSS SIGNALIZACE</text>
-    <line x1="270" y1="228" x2="453" y2="258" stroke="#5A6270" stroke-width="1.2" stroke-dasharray="4,4"/>
-    <line x1="850" y1="228" x2="667" y2="258" stroke="#5A6270" stroke-width="1.2" stroke-dasharray="4,4"/>
-    <path d="M 145 274 L 145 316 L 975 316 L 975 274" fill="none" stroke="#0F766E" stroke-width="3" marker-start="url(#tTeal2)" marker-end="url(#tTeal)"/>
-    <rect x="370" y="300" width="380" height="30" rx="2" fill="#F6F7F9" stroke="#D4DAE3" stroke-width="1"/>
-    <text x="560" y="320" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="600" fill="#0F766E">P2P WEBRTC AUDIO (DTLS-SRTP) &bull; MIMO KAMAILIO</text>
+    <path d="M 274 115 L 324 115 L 324 89 L 388 89" fill="none" stroke="#0052CC" stroke-width="2.2" marker-start="url(#tCob2)" marker-end="url(#tCob)"/>
+    <text x="316" y="75" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#0052CC">WSS SIGNALIZACE</text>
+    <path d="M 846 115 L 796 115 L 796 89 L 732 89" fill="none" stroke="#0052CC" stroke-width="2.2" marker-start="url(#tCob2)" marker-end="url(#tCob)"/>
+    <text x="804" y="75" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#0052CC">WSS SIGNALIZACE</text>
+    <line x1="270" y1="234" x2="453" y2="273" stroke="#5A6270" stroke-width="1.2" stroke-dasharray="4,4"/>
+    <line x1="850" y1="234" x2="667" y2="273" stroke="#5A6270" stroke-width="1.2" stroke-dasharray="4,4"/>
+    <path d="M 145 274 L 145 318 L 975 318 L 975 274" fill="none" stroke="#0F766E" stroke-width="3" marker-start="url(#tTeal2)" marker-end="url(#tTeal)"/>
+    <rect x="370" y="302" width="380" height="30" rx="2" fill="#F6F7F9" stroke="#D4DAE3" stroke-width="1"/>
+    <text x="560" y="322" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="600" fill="#0F766E">P2P WEBRTC AUDIO (DTLS-SRTP) &bull; MIMO KAMAILIO</text>
   </svg>
 </div>
 
@@ -823,14 +830,14 @@ Jakmile klient naváže WebSocket spojení, Kamailio v event_route[xhttp:request
 
   <div class="dark-nat-col-right">
     <h2>02 // Záložní cesta &bull; coturn TURN</h2>
-    <p style="font-size:15.5px; color:var(--carbon-muted); margin-bottom:16px;">Při symetrickém NATu přeposílá šifrovaný tok náš <code>coturn :3478</code>.</p>
+    <p style="font-size:15.5px; color:var(--carbon-muted); margin-bottom:16px;">Při restriktivním NATu přeposílá šifrovaný tok náš <code>coturn :3478</code>.</p>
     <svg viewBox="0 0 480 230" width="100%" height="230" xmlns="http://www.w3.org/2000/svg">
       <rect x="165" y="14" width="150" height="58" rx="2" fill="#1B1812" stroke="#F59E0B" stroke-width="1.8"/>
       <text x="240" y="40" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="14.5" font-weight="700" fill="#ECEFF4">coturn Relay</text>
       <text x="240" y="59" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#FBBF24">Oracle VM :3478</text>
       <rect x="10" y="122" width="120" height="74" rx="2" fill="#151921" stroke="#ECEFF4" stroke-width="1.5"/>
       <text x="70" y="155" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="15" font-weight="700" fill="#ECEFF4">Alice</text>
-      <text x="70" y="176" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#8B949E">Symetrický NAT</text>
+      <text x="70" y="176" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#8B949E">Restriktivní NAT</text>
       <rect x="350" y="122" width="120" height="74" rx="2" fill="#151921" stroke="#ECEFF4" stroke-width="1.5"/>
       <text x="410" y="155" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="15" font-weight="700" fill="#ECEFF4">Bob</text>
       <text x="410" y="176" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#8B949E">Mobilní síť / FW</text>
@@ -843,7 +850,7 @@ Jakmile klient naváže WebSocket spojení, Kamailio v event_route[xhttp:request
 </div>
 
 <div class="dark-takeaway">
-  <strong>Výsledek:</strong> 100% průchodnost i mezi Wi-Fi a mobilní sítí &mdash; média zůstávají koncově šifrovaná (DTLS-SRTP).
+  <strong>Výsledek:</strong> Ověřený obousměrný přenos i mezi Wi-Fi a mobilní sítí &mdash; média zůstávají koncově šifrovaná (DTLS-SRTP).
 </div>
 
 <!--
@@ -862,7 +869,7 @@ Největší výzvou je průchod přes NAT. Kamailio do zvuku nesahá, a pokud js
   <div class="ui-feature-row">SIP registrace přes WSS a živý stav spojení</div>
   <div class="ui-feature-row">Ovládání: <code>Call</code>, <code>Hangup</code>, <code>Přijmout</code>, <code>Odmítnout</code></div>
   <div class="ui-feature-row">Rozbalitelná sekce <strong>TURN</strong> pro různé sítě</div>
-  <div class="ui-feature-row">Spodní <strong>Log událostí</strong> (JsSIP + ICE stavy)</div>
+  <div class="ui-feature-row">Spodní <strong>Log událostí</strong> (události JsSIP)</div>
 </div>
 
 <div class="showcase-right">
@@ -906,7 +913,7 @@ Zde je reálný screenshot výsledné aplikace nasazené na Vercelu. Rozhraní j
     </tr>
     <tr>
       <td class="col-key">FIREWALL</td>
-      <td class="col-win">WSS (:4443) + TURN projde všude</td>
+      <td class="col-win">WSS (:4443) + TURN obchází blokaci :5060</td>
       <td class="col-other">Port 5060 bývá blokován</td>
     </tr>
     <tr>
@@ -922,7 +929,7 @@ Zde je reálný screenshot výsledné aplikace nasazené na Vercelu. Rozhraní j
 </div>
 
 <!--
-Když srovnáme naše webové řešení s klasickými aplikacemi jako MicroSIP nebo PhonerLite, hlavní přínos je v nulové bariéře pro uživatele: stačí poslat odkaz a hovor funguje bez instalace. Navíc WebRTC vynucuje šifrování přenosu a WSS spolu s TURN serverem spolehlivě projdou i přes firemní firewally.
+Když srovnáme naše webové řešení s klasickými aplikacemi jako MicroSIP nebo PhonerLite, hlavní přínos je v nulové bariéře pro uživatele: stačí poslat odkaz a hovor funguje bez instalace. Navíc WebRTC vynucuje šifrování přenosu a WSS spolu s TURN serverem obcházejí blokovaný SIP port 5060 i restriktivní NAT.
 -->
 
 ---
